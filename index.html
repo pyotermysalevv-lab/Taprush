@@ -2,6 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>TapRush — Дуэль на реакцию</title>
   <!-- Telegram Mini App SDK -->
@@ -398,8 +401,8 @@
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span id="online-status-label">Real-Time PvP</span>
           </div>
-          <h2 class="font-display text-3xl text-white tracking-wide">ОНЛАЙН ДУЭЛЬ</h2>
-          <p class="text-xs text-white/55 mt-1.5">Сразись с реальным игроком или пригласи друга в комнату</p>
+          <h2 class="font-display text-3xl text-white tracking-wide">ДУЭЛЬ С ДРУГОМ</h2>
+          <p class="text-xs text-white/55 mt-1.5">Создай комнату или введи код приглашения</p>
         </div>
 
         <!-- Config Notice (shown only when Firebase keys are not yet pasted) -->
@@ -413,16 +416,14 @@
           </p>
         </div>
 
-        <!-- Matchmaking Button -->
-        <button id="btn-online-quick" class="btn-cyber btn-cyber-primary w-full py-4 px-5 rounded-2xl font-display text-base uppercase tracking-wider flex items-center justify-center gap-2.5">
-          <svg class="neon-icon text-white" style="filter:none" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span>Найти соперника</span>
+        <!-- Invite Friend Room Button -->
+        <button id="btn-online-create" class="btn-cyber btn-cyber-primary w-full py-4 px-5 rounded-2xl font-display text-base uppercase tracking-wider flex items-center justify-center gap-2.5">
+          <svg class="neon-icon text-white" style="filter:none" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+          <span>Создать дуэль с другом</span>
         </button>
 
-        <!-- Invite Friend Room Button -->
-        <button id="btn-online-create" class="btn-cyber w-full py-3.5 px-5 rounded-2xl text-white font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2.5">
-          <svg class="neon-icon text-white/90" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
-          <span>Создать дуэль с другом</span>
+        <button id="btn-lobby-back-feed" class="btn-cyber-ghost w-full py-3 px-5 rounded-2xl text-white/80 font-bold text-xs uppercase tracking-wider hover:bg-white/15 active:scale-95 transition">
+          Вернуться в ленту
         </button>
 
         <!-- Join by Room Code -->
@@ -1729,12 +1730,14 @@
             const data = snap.val();
             if (!data || !data.host) {
               showToast('Комната не найдена или уже закрыта');
-              this.showSubView('lobby');
+              this.cleanup();
+              switchMode('feed');
               return;
             }
             if (data.guest && data.guest.uid !== PLAYER_UID) {
               showToast('Комната уже заполнена');
-              this.showSubView('lobby');
+              this.cleanup();
+              switchMode('feed');
               return;
             }
 
@@ -1751,7 +1754,8 @@
             this.listenRoom();
           } catch (e) {
             showToast('Не удалось войти в комнату');
-            this.showSubView('lobby');
+            this.cleanup();
+            switchMode('feed');
           }
         },
 
@@ -1770,7 +1774,7 @@
               if (this.roomCode) {
                 showToast('Соперник покинул комнату');
                 this.cleanup();
-                this.showSubView('lobby');
+                switchMode('feed');
               }
               return;
             }
@@ -2598,7 +2602,7 @@
       /* =====================================================================
        * 11. ONLINE UI EVENT BINDINGS
        * ===================================================================== */
-      document.getElementById('btn-online-quick').addEventListener('click', () => OnlineEngine.startQuickMatch());
+      document.getElementById('btn-lobby-back-feed').addEventListener('click', () => { OnlineEngine.cleanup(); switchMode('feed'); });
       document.getElementById('btn-online-create').addEventListener('click', () => OnlineEngine.createFriendRoom(false));
       document.getElementById('btn-online-join').addEventListener('click', () => {
         const code = document.getElementById('input-room-code').value;
@@ -3103,6 +3107,10 @@
         if (inviteRoom) {
           try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch (e) {}
           switchMode('online');
+          OnlineEngine.showSubView('waiting');
+          document.getElementById('online-wait-title').textContent = 'ПОДКЛЮЧЕНИЕ...';
+          document.getElementById('online-wait-sub').textContent = `Входим в комнату ${inviteRoom}`;
+          document.getElementById('online-room-share-box').classList.add('hidden');
           OnlineEngine.joinRoom(inviteRoom);
           return;
         }
