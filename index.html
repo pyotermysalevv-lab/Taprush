@@ -1225,18 +1225,24 @@
       }
 
       function loadStats() {
+        const tgNick = getDefaultNickname();
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (!parsed.nickname) parsed.nickname = getDefaultNickname();
+            if (!parsed.customNickname && tgNick !== 'Игрок') {
+              parsed.nickname = tgNick;
+            } else if (!parsed.nickname) {
+              parsed.nickname = tgNick;
+            }
             if (!parsed.voicePack || parsed.voicePack === 'dota' || parsed.voicePack === 'streamer') parsed.voicePack = 'tts';
             if (typeof parsed.mmr !== 'number') parsed.mmr = 1000;
             return parsed;
           }
         } catch (e) {}
         return {
-          nickname: getDefaultNickname(),
+          nickname: tgNick,
+          customNickname: false,
           voicePack: 'tts',
           mmr: 1000,
           bestMs: null,
@@ -1436,9 +1442,10 @@
         lastRoundId: 0,
         resultRecordedForRound: 0,
         currentRoomData: null,
+        isFriendRoom: false,
         feedSearchTimer: null,
-        COOLDOWN_MS: 10 * 60 * 1000, // 10 минут кулдаун на повторную встречу с тем же игроком
-        COOLDOWN_KEY: 'taprush_pvp_cooldowns',
+        COOLDOWN_MS: 10 * 60 * 1000, // 10 минут кулдаун только для случайных матчей в Ленте
+        COOLDOWN_KEY: 'taprush_pvp_cooldowns_v2',
 
         getCooldowns() {
           try {
@@ -1498,8 +1505,9 @@
 
             if (matched) {
               await queueRoot.child(matched.key).remove();
+              this.isFriendRoom = false;
               switchMode('online');
-              await this.joinRoom(matched.roomCode);
+              await this.joinRoom(matched.roomCode, false);
               return;
             }
 
@@ -1507,6 +1515,7 @@
             const code = this.generateRoomCode();
             this.roomCode = code;
             this.role = 'host';
+            this.isFriendRoom = false;
             this.roomRef = this.db.ref(`taprush_rooms/${code}`);
             await this.roomRef.set({
               status: 'WAITING',
@@ -1551,7 +1560,7 @@
               if (currentMode === 'feed' && currentFeedIdx === feedIdx) {
                 onFallbackBot();
               }
-            }, 1250);
+            }, 2200);
           } catch (e) {
             this.cleanup();
             onFallbackBot();
@@ -1671,6 +1680,7 @@
         async createRoomInternal(code, showShareBox) {
           this.roomCode = code;
           this.role = 'host';
+          this.isFriendRoom = Boolean(showShareBox);
           this.showSubView('waiting');
           document.getElementById('online-wait-title').textContent = showShareBox ? 'ЖДЁМ ДРУГА...' : 'ПОИСК СОПЕРНИКА...';
           document.getElementById('online-wait-sub').textContent = showShareBox
@@ -1697,7 +1707,7 @@
           this.listenRoom();
         },
 
-        async joinRoom(rawCode) {
+        async joinRoom(rawCode, asFriendRoom = true) {
           if (!this.isReady) {
             showToast('Онлайн требует настройки Firebase');
             return;
@@ -1711,6 +1721,7 @@
           this.cleanup();
           this.roomCode = code;
           this.role = 'guest';
+          this.isFriendRoom = Boolean(asFriendRoom);
           this.roomRef = this.db.ref(`taprush_rooms/${code}`);
 
           try {
@@ -1942,7 +1953,7 @@
           if (this.resultRecordedForRound !== data.roundId) {
             this.resultRecordedForRound = data.roundId;
             const isLucky = me.ms !== null && me.ms < 100;
-            if (opp.uid) OnlineEngine.markCooldown(opp.uid);
+            if (opp.uid && !this.isFriendRoom) OnlineEngine.markCooldown(opp.uid);
             recordDuelResult({
               opponentName: `${opp.name} (PvP)`,
               playerMs: me.ms ?? null,
@@ -2182,27 +2193,48 @@
         }
       }
 
+      function getOpponentHeaderInner(opp) {
+        return `
+          <div class="flex items-center gap-3 min-w-0">
+            ${renderAvatarHtml(opp.name, opp.initials, opp.grad, 'w-12 h-12')}
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-base text-white truncate">${opp.name}</span>
+                <span class="text-[10px] shrink-0 font-extrabold px-2 py-0.5 rounded-full border ${opp.rankClass}">${opp.rank}</span>
+              </div>
+              <div class="text-xs text-white/55 font-medium mt-0.5">
+                Средняя реакция: <span class="text-white/90 font-bold">${opp.avgMs} мс</span>
+              </div>
+            </div>
+          </div>
+          ${opp.streak > 0 ? `<div class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold">${ICONS.flame('neon-icon-sm text-amber-400')}<span>${opp.streak}</span></div>` : ''}
+        `;
+      }
+
+      function getSearchingHeaderInner() {
+        return `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-12 h-12 shrink-0 rounded-full bg-white/10 border border-white/15 flex items-center justify-center">
+              <div class="w-5 h-5 rounded-full border-2 border-white/20 border-t-white anim-radar"></div>
+            </div>
+            <div class="min-w-0">
+              <div class="font-extrabold text-base text-white/80">Поиск соперника...</div>
+              <div class="text-xs text-white/40 font-medium mt-0.5">Подожди секунду</div>
+            </div>
+          </div>
+        `;
+      }
+
       function mountFeedCardDOM(opp, idx) {
         const card = document.createElement('div');
         card.className = 'feed-card';
         card.id = `feed-card-${idx}`;
         card.style.top = `${idx * 100}%`;
+        const showPlaceholder = idx > 0 && OnlineEngine.isReady;
         card.innerHTML = `
-          <!-- Opponent Header with Custom Avatar -->
-          <div class="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl p-3 backdrop-blur-md">
-            <div class="flex items-center gap-3 min-w-0">
-              ${renderAvatarHtml(opp.name, opp.initials, opp.grad, 'w-12 h-12')}
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-base text-white truncate">${opp.name}</span>
-                  <span class="text-[10px] shrink-0 font-extrabold px-2 py-0.5 rounded-full border ${opp.rankClass}">${opp.rank}</span>
-                </div>
-                <div class="text-xs text-white/55 font-medium mt-0.5">
-                  Средняя реакция: <span class="text-white/90 font-bold">${opp.avgMs} мс</span>
-                </div>
-              </div>
-            </div>
-            ${opp.streak > 0 ? `<div class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold">${ICONS.flame('neon-icon-sm text-amber-400')}<span>${opp.streak}</span></div>` : ''}
+          <!-- Opponent Header -->
+          <div id="card-header-${idx}" class="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl p-3 backdrop-blur-md">
+            ${showPlaceholder ? getSearchingHeaderInner() : getOpponentHeaderInner(opp)}
           </div>
 
           <!-- Center Arena -->
@@ -2242,8 +2274,10 @@
         opp.result = null;
 
         const cardEl = document.getElementById(`feed-card-${idx}`);
+        const headerEl = document.getElementById(`card-header-${idx}`);
         const arenaEl = document.getElementById(`card-arena-${idx}`);
         const footerEl = document.getElementById(`card-footer-${idx}`);
+        if (headerEl) headerEl.innerHTML = getOpponentHeaderInner(opp);
 
         cardEl.classList.remove('phase-go', 'phase-falsestart');
         cardEl.classList.add('phase-wait');
@@ -2433,13 +2467,16 @@
 
         const targetOpp = feedCards[currentFeedIdx];
         if (targetOpp.phase === 'IDLE') {
+          const headerEl = document.getElementById(`card-header-${newIdx}`);
           const arenaEl = document.getElementById(`card-arena-${newIdx}`);
-          if (arenaEl && OnlineEngine.isReady) {
-            arenaEl.innerHTML = `
-              <div class="w-10 h-10 rounded-full border-2 border-white/15 border-t-white anim-radar mb-3"></div>
-              <div class="font-display text-xl text-white/85">ПОИСК СОПЕРНИКА...</div>
-              <div class="text-xs text-white/45 mt-1">Подбираем живого игрока</div>
-            `;
+          if (OnlineEngine.isReady) {
+            if (headerEl) headerEl.innerHTML = getSearchingHeaderInner();
+            if (arenaEl) {
+              arenaEl.innerHTML = `
+                <div class="w-10 h-10 rounded-full border-2 border-white/15 border-t-white anim-radar mb-3"></div>
+                <div class="font-display text-xl text-white/85">ИДЁТ ПОИСК...</div>
+              `;
+            }
           }
           activeDuelTimer = setTimeout(() => {
             if (currentFeedIdx === newIdx && currentMode === 'feed' && targetOpp.phase === 'IDLE') {
@@ -2609,6 +2646,7 @@
       document.getElementById('input-nickname').addEventListener('input', (e) => {
         const val = e.target.value.trim() || 'Игрок';
         stats.nickname = val;
+        stats.customNickname = true;
         renderDrawerAvatar();
         saveStats();
       });
