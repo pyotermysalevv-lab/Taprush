@@ -3,23 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>NEON TAP — Дуэль на реакцию</title>
+  <title>TapRush — Дуэль на реакцию</title>
   <!-- Telegram Mini App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase Compat SDK (Realtime Database for Online PvP & Friend Duels) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Russo+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #08080c;
-      --neon-green: #00ff88;
-      --neon-red: #ff2a55;
-      --neon-amber: #ffaa00;
-      --neon-cyan: #00f0ff;
-      --neon-magenta: #e83dff;
-      --neon-gold: #ffd700;
+      --bg-dark: #000000;
+      --bg-surface: #121216;
+      --bg-card: #18181f;
+      --accent: #fe2c55;
+      --signal-green: #16c66b;
+      --signal-amber: #f59e0b;
+      --signal-red: #fe2c55;
     }
 
     * {
@@ -35,17 +38,61 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background-color: #08080c;
+      background-color: #000000;
       color: #ffffff;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
 
     .font-display {
-      font-family: 'Russo One', 'Inter', sans-serif;
-      letter-spacing: 0.03em;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 900;
+      letter-spacing: -0.025em;
     }
 
-    /* App Shell (Full 100dvh on mobile, phone frame on desktop) */
+    /* Clean Minimalist Vector Icons (No Neon Glow) */
+    .neon-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-block;
+      vertical-align: middle;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+    .neon-icon-sm { width: 15px; height: 15px; stroke-width: 2.1; }
+    .neon-icon-lg { width: 26px; height: 26px; stroke-width: 1.9; }
+    .neon-icon-xl { width: 38px; height: 38px; stroke-width: 1.7; }
+
+    /* Minimalist Ergonomic Buttons */
+    .btn-cyber {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-cyber:active {
+      transform: scale(0.97);
+    }
+    .btn-cyber-primary {
+      background: #fe2c55;
+      color: #ffffff;
+      border: 1px solid transparent;
+    }
+    .btn-cyber-primary:hover {
+      background: #ef234b;
+    }
+    .btn-cyber-ghost {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* App Shell */
     #app-shell {
       position: relative;
       width: 100%;
@@ -60,14 +107,14 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(circle at 50% 20%, #151528 0%, #040407 75%);
+        background: #09090b;
       }
       #app-shell {
-        max-width: 440px;
-        height: min(94dvh, 880px);
-        border-radius: 32px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 45px rgba(0, 240, 255, 0.09);
+        max-width: 430px;
+        height: min(94dvh, 860px);
+        border-radius: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       }
     }
 
@@ -85,7 +132,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
 
@@ -97,70 +144,89 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 82px 20px 26px;
-      background: radial-gradient(circle at 50% 35%, #141422 0%, #08080c 78%);
-      transition: background 0.1s ease;
+      padding: 80px 18px 26px;
+      background: linear-gradient(180deg, #101014 0%, #000000 100%);
+      transition: background 0.08s ease;
     }
 
-    /* Duel Phase Visuals */
+    /* Duel Phase Visuals (Clean & High Contrast) */
     .phase-wait {
-      background: radial-gradient(circle at 50% 45%, rgba(255, 170, 0, 0.24) 0%, #160e05 60%, #08080c 100%) !important;
-      animation: amberPulse 1.05s ease-in-out infinite;
+      background: #1a1204 !important;
+      animation: amberPulse 1.1s ease-in-out infinite;
     }
 
     .phase-go {
-      background: #00ff88 !important;
+      background: #16c66b !important;
       color: #03150b !important;
     }
 
     .phase-falsestart {
-      background: radial-gradient(circle at 50% 45%, rgba(255, 42, 85, 0.58) 0%, #26050d 65%, #08080c 100%) !important;
+      background: #230910 !important;
     }
 
-    /* Titan Rank Special Glow */
+    /* Titan Rank Badge (Clean Gold/Crimson) */
     .rank-titan-badge {
-      background: linear-gradient(135deg, rgba(255, 42, 85, 0.35), rgba(255, 215, 0, 0.35));
-      border-color: rgba(255, 215, 0, 0.75);
-      color: #ffe875;
-      box-shadow: 0 0 12px rgba(255, 42, 85, 0.45), inset 0 0 8px rgba(255, 215, 0, 0.25);
+      background: rgba(254, 44, 85, 0.16);
+      border-color: rgba(254, 44, 85, 0.45);
+      color: #ff7a95;
+    }
+
+    /* Clean Avatar */
+    .avatar-ring {
+      position: relative;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: #1c1c24;
+    }
+    .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     @keyframes amberPulse {
-      0%, 100% { box-shadow: inset 0 0 35px rgba(255, 170, 0, 0.12); }
-      50% { box-shadow: inset 0 0 95px rgba(255, 170, 0, 0.42); }
+      0%, 100% { background-color: #161005; }
+      50% { background-color: #241906; }
     }
 
     @keyframes shake {
       0%, 100% { transform: translate3d(0, 0, 0); }
-      15% { transform: translate3d(-8px, 4px, 0); }
-      30% { transform: translate3d(8px, -5px, 0); }
-      45% { transform: translate3d(-6px, -3px, 0); }
-      60% { transform: translate3d(6px, 4px, 0); }
-      75% { transform: translate3d(-3px, 2px, 0); }
+      15% { transform: translate3d(-6px, 3px, 0); }
+      30% { transform: translate3d(6px, -4px, 0); }
+      45% { transform: translate3d(-4px, -2px, 0); }
+      60% { transform: translate3d(4px, 3px, 0); }
+      75% { transform: translate3d(-2px, 1px, 0); }
     }
 
     @keyframes megaShake {
       0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-      15% { transform: translate3d(-12px, 8px, 0) scale(1.015); }
-      30% { transform: translate3d(12px, -9px, 0) scale(1.015); }
-      45% { transform: translate3d(-10px, -6px, 0) scale(1.01); }
-      60% { transform: translate3d(10px, 7px, 0) scale(1.01); }
-      75% { transform: translate3d(-5px, 4px, 0) scale(1); }
+      15% { transform: translate3d(-10px, 6px, 0) scale(1.01); }
+      30% { transform: translate3d(10px, -7px, 0) scale(1.01); }
+      45% { transform: translate3d(-8px, -5px, 0) scale(1.005); }
+      60% { transform: translate3d(8px, 5px, 0) scale(1.005); }
+      75% { transform: translate3d(-4px, 2px, 0) scale(1); }
     }
 
-    .anim-shake { animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both; }
-    .anim-mega-shake { animation: megaShake 0.52s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes radarSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .anim-radar { animation: radarSpin 1.2s linear infinite; }
+    .anim-shake { animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both; }
+    .anim-mega-shake { animation: megaShake 0.45s cubic-bezier(.36,.07,.19,.97) both; }
 
     /* Announcer Banner */
     #announcer-banner {
       pointer-events: none;
       position: absolute;
-      top: 14%;
+      top: 13%;
       left: 50%;
-      transform: translate(-50%, -18px) scale(0.75);
+      transform: translate(-50%, -14px) scale(0.9);
       opacity: 0;
       z-index: 60;
-      transition: all 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     #announcer-banner.show {
@@ -172,12 +238,12 @@
     #profile-drawer-backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(5px);
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
       z-index: 70;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.22s ease;
     }
 
     #profile-drawer-backdrop.open {
@@ -191,12 +257,12 @@
       left: 0;
       bottom: 0;
       width: 88%;
-      max-width: 370px;
-      background: linear-gradient(180deg, #11111d 0%, #08080c 100%);
-      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      max-width: 360px;
+      background: #121216;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
       z-index: 80;
       transform: translateX(-105%);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       display: flex;
       flex-direction: column;
     }
@@ -205,16 +271,12 @@
       transform: translateX(0);
     }
 
-    .custom-scroll::-webkit-scrollbar { width: 4px; }
+    .custom-scroll::-webkit-scrollbar { width: 3px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
 
-    /* Glow Utilities */
-    .glow-green { text-shadow: 0 0 24px rgba(0, 255, 136, 0.65); }
-    .glow-red { text-shadow: 0 0 24px rgba(255, 42, 85, 0.72); }
-    .glow-amber { text-shadow: 0 0 24px rgba(255, 170, 0, 0.65); }
-    .glow-cyan { text-shadow: 0 0 20px rgba(0, 240, 255, 0.65); }
-    .glow-gold { text-shadow: 0 0 28px rgba(255, 215, 0, 0.85); }
+    /* Disabled Neon Text Glows for Clean Typography */
+    .glow-green, .glow-red, .glow-amber, .glow-cyan, .glow-gold { text-shadow: none; }
 
     .p2-rotated { transform: rotate(180deg); }
 
@@ -232,34 +294,34 @@
       -webkit-user-select: text;
     }
 
-    /* Onboarding Animations & Spotlights */
-    @keyframes swipeUpHand {
-      0% { transform: translateY(26px) scale(0.95); opacity: 0; }
-      20% { opacity: 1; }
-      75% { transform: translateY(-28px) scale(1.05); opacity: 1; }
-      100% { transform: translateY(-38px) scale(0.9); opacity: 0; }
+    /* Onboarding Animations */
+    @keyframes swipeUpMotion {
+      0% { transform: translateY(18px); opacity: 0; }
+      25% { opacity: 1; }
+      75% { transform: translateY(-18px); opacity: 1; }
+      100% { transform: translateY(-24px); opacity: 0; }
     }
 
-    @keyframes swipeRightHand {
-      0% { transform: translateX(-24px) scale(0.95); opacity: 0; }
-      20% { opacity: 1; }
-      75% { transform: translateX(28px) scale(1.05); opacity: 1; }
-      100% { transform: translateX(36px) scale(0.9); opacity: 0; }
+    @keyframes swipeRightMotion {
+      0% { transform: translateX(-18px); opacity: 0; }
+      25% { opacity: 1; }
+      75% { transform: translateX(18px); opacity: 1; }
+      100% { transform: translateX(24px); opacity: 0; }
     }
 
     @keyframes signalCycle {
-      0%, 48% { background: rgba(255, 170, 0, 0.22); border-color: rgba(255, 170, 0, 0.65); color: #ffaa00; }
-      52%, 95% { background: #00ff88; border-color: #00ff88; color: #03150b; box-shadow: 0 0 28px rgba(0, 255, 136, 0.55); }
-      100% { background: rgba(255, 170, 0, 0.22); border-color: rgba(255, 170, 0, 0.65); color: #ffaa00; }
+      0%, 48% { background: #1e1606; border-color: rgba(245, 158, 11, 0.5); color: #f59e0b; }
+      52%, 95% { background: #16c66b; border-color: #16c66b; color: #03150b; }
+      100% { background: #1e1606; border-color: rgba(245, 158, 11, 0.5); color: #f59e0b; }
     }
 
     @keyframes spotlightPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.7), 0 0 20px rgba(0, 240, 255, 0.55); }
-      50% { box-shadow: 0 0 0 10px rgba(0, 240, 255, 0), 0 0 28px rgba(232, 61, 255, 0.75); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); }
     }
 
-    .anim-swipe-up { animation: swipeUpHand 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-    .anim-swipe-right { animation: swipeRightHand 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .anim-swipe-up { animation: swipeUpMotion 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .anim-swipe-right { animation: swipeRightMotion 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
     .anim-signal-demo { animation: signalCycle 2.4s ease-in-out infinite; }
     .anim-spotlight { animation: spotlightPulse 1.5s ease-in-out infinite; }
   </style>
@@ -282,25 +344,31 @@
       <div id="toast-text" class="px-4 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold text-white shadow-lg whitespace-nowrap"></div>
     </div>
 
-    <!-- Top Navigation Bar (TikTok Style) -->
-    <header id="top-nav" class="absolute top-0 left-0 right-0 z-50 flex items-center justify-between px-4 pt-3.5 pb-3 bg-gradient-to-b from-black/80 via-black/35 to-transparent">
+    <!-- Top Navigation Bar -->
+    <header id="top-nav" class="absolute top-0 left-0 right-0 z-50 flex items-center justify-between px-3.5 pt-3.5 pb-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
       <!-- Profile Button -->
       <button id="btn-open-profile" aria-label="Профиль" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 flex items-center justify-center transition">
-        <svg class="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 text-white/90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
         </svg>
       </button>
 
-      <!-- Center Tabs -->
-      <div class="flex items-center gap-5">
-        <button id="tab-feed" class="relative py-1 text-base font-extrabold tracking-wide text-white transition">
+      <!-- Center Tabs (Лента | Онлайн | 1 на 1) -->
+      <div class="flex items-center gap-3.5">
+        <button id="tab-feed" class="relative py-1 text-sm sm:text-base font-extrabold tracking-wide text-white transition">
           Лента
-          <span id="tab-feed-bar" class="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#00f0ff] transition-all"></span>
+          <span id="tab-feed-bar" class="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-white transition-all"></span>
         </button>
-        <div class="w-px h-4 bg-white/20"></div>
-        <button id="tab-local" class="relative py-1 text-base font-bold tracking-wide text-white/50 hover:text-white/80 transition">
+        <div class="w-px h-3.5 bg-white/20"></div>
+        <button id="tab-online" class="relative py-1 text-sm sm:text-base font-bold tracking-wide text-white/50 hover:text-white/80 transition flex items-center gap-1.5">
+          <span id="online-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
+          <span>Онлайн</span>
+          <span id="tab-online-bar" class="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-white opacity-0 transition-all"></span>
+        </button>
+        <div class="w-px h-3.5 bg-white/20"></div>
+        <button id="tab-local" class="relative py-1 text-sm sm:text-base font-bold tracking-wide text-white/50 hover:text-white/80 transition">
           1 на 1
-          <span id="tab-local-bar" class="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-fuchsia-400 shadow-[0_0_10px_#e83dff] opacity-0 transition-all"></span>
+          <span id="tab-local-bar" class="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-white opacity-0 transition-all"></span>
         </button>
       </div>
 
@@ -325,14 +393,125 @@
     </main>
 
     <!-- ========================================== -->
-    <!-- MODE 2: SPLIT-SCREEN LOCAL 1v1 ("1 на 1")  -->
+    <!-- MODE 2: REAL ONLINE PVP ("Онлайн")          -->
+    <!-- ========================================== -->
+    <section id="mode-online" class="hidden relative w-full h-full flex-col justify-between pt-20 pb-7 px-5 bg-[#0a0a0d] transition-colors duration-75">
+      <!-- Online Lobby View -->
+      <div id="online-lobby" class="flex-1 flex flex-col justify-center gap-4 max-w-sm mx-auto w-full">
+        <div class="text-center mb-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-[11px] font-extrabold uppercase tracking-widest mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="online-status-label">Real-Time PvP</span>
+          </div>
+          <h2 class="font-display text-3xl text-white tracking-wide">ОНЛАЙН ДУЭЛЬ</h2>
+          <p class="text-xs text-white/55 mt-1.5">Сразись с реальным игроком или пригласи друга в комнату</p>
+        </div>
+
+        <!-- Config Notice (shown only when Firebase keys are not yet pasted) -->
+        <div id="firebase-setup-notice" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 text-left space-y-1.5">
+          <div class="flex items-center gap-2 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+            <svg class="neon-icon neon-icon-sm text-amber-400" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Нужно подключить Firebase</span>
+          </div>
+          <p class="text-[11px] text-white/70 leading-relaxed">
+            Вставь свой <code class="text-white/90 font-mono">FIREBASE_CONFIG</code> в начало скрипта в <code class="text-white/90 font-mono">index.html</code> — и поиск соперников с инвайтами сразу заработает.
+          </p>
+        </div>
+
+        <!-- Matchmaking Button -->
+        <button id="btn-online-quick" class="btn-cyber btn-cyber-primary w-full py-4 px-5 rounded-2xl font-display text-base uppercase tracking-wider flex items-center justify-center gap-2.5">
+          <svg class="neon-icon text-white" style="filter:none" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Найти соперника</span>
+        </button>
+
+        <!-- Invite Friend Room Button -->
+        <button id="btn-online-create" class="btn-cyber w-full py-3.5 px-5 rounded-2xl text-white font-extrabold text-sm uppercase tracking-wider flex items-center justify-center gap-2.5">
+          <svg class="neon-icon text-white/90" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+          <span>Создать дуэль с другом</span>
+        </button>
+
+        <!-- Join by Room Code -->
+        <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-white/50">Или войти по коду комнаты</div>
+          <div class="flex items-center gap-2">
+            <input id="input-room-code" type="text" maxlength="6" placeholder="КОД (напр. A7K2)"
+              class="flex-1 bg-black/50 border border-white/15 focus:border-white/60 rounded-xl px-3.5 py-2.5 text-sm font-display uppercase tracking-widest text-white placeholder-white/25 outline-none transition" />
+            <button id="btn-online-join" class="btn-cyber-ghost px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/15 active:scale-95 transition">
+              Войти
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Online Searching / Waiting Room View -->
+      <div id="online-waiting" class="hidden flex-1 flex flex-col items-center justify-center text-center gap-5 max-w-sm mx-auto w-full">
+        <div class="relative w-24 h-24 flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full border-2 border-white/15"></div>
+          <div class="absolute inset-0 rounded-full border-t-2 border-white anim-radar "></div>
+          <svg class="neon-icon neon-icon-lg text-white/90" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        </div>
+
+        <div>
+          <div id="online-wait-title" class="font-display text-2xl text-white">ПОИСК СОПЕРНИКА...</div>
+          <div id="online-wait-sub" class="text-xs text-white/55 mt-1.5">Подключаем к ближайшему игроку</div>
+        </div>
+
+        <!-- Room Code Share Box (visible in friend room) -->
+        <div id="online-room-share-box" class="hidden w-full p-4 rounded-2xl bg-white/5 border border-white/15 space-y-3">
+          <div class="text-[11px] uppercase tracking-widest text-white/50 font-bold">Код комнаты</div>
+          <div id="online-room-code-display" class="font-display text-3xl text-white/90 tracking-[0.2em] glow-cyan">----</div>
+          <button id="btn-share-room-link" class="btn-cyber btn-cyber-primary w-full py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+            <svg class="neon-icon neon-icon-sm text-white" style="filter:none" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>Отправить приглашение в Telegram</span>
+          </button>
+        </div>
+
+        <button id="btn-online-cancel" class="px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold uppercase tracking-wider text-white/80 active:scale-95 transition">
+          Отмена
+        </button>
+      </div>
+
+      <!-- Online Active Duel Arena -->
+      <div id="online-arena-wrap" class="hidden flex-1 flex flex-col justify-between w-full">
+        <!-- Opponent Header -->
+        <div id="online-opp-header" class="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl p-3 backdrop-blur-md">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="online-opp-avatar" class="avatar-ring w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center font-display text-base text-black">
+              OP
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="online-opp-name" class="font-extrabold text-base text-white truncate">Соперник</span>
+                <span class="text-[10px] shrink-0 font-extrabold px-2 py-0.5 rounded-full border text-emerald-300 bg-emerald-500/15 border-emerald-400/40">ONLINE</span>
+              </div>
+              <div id="online-room-meta" class="text-xs text-white/50 font-medium mt-0.5">Комната: ----</div>
+            </div>
+          </div>
+          <button id="btn-online-leave" class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-bold active:scale-95 transition">
+            Выйти
+          </button>
+        </div>
+
+        <!-- Tap Area -->
+        <div id="online-tap-zone" class="flex-1 flex flex-col items-center justify-center text-center my-4 cursor-pointer select-none">
+          <div id="online-arena-status" class="font-display text-4xl sm:text-5xl text-white">ПОДКЛЮЧЕНИЕ...</div>
+          <div id="online-arena-sub" class="text-sm text-white/60 mt-2">Синхронизация раунда</div>
+        </div>
+
+        <!-- Online Duel Footer -->
+        <div id="online-arena-footer" class="flex flex-col items-center gap-2.5 pb-1"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MODE 3: SPLIT-SCREEN LOCAL 1v1 ("1 на 1")  -->
     <!-- ========================================== -->
     <section id="mode-local" class="hidden relative w-full h-full flex-col touch-none">
       <!-- Player 2 Half (Top, Rotated 180deg) -->
-      <div id="local-p2" class="relative flex-1 w-full flex flex-col items-center justify-center p-6 pt-16 bg-[#0d0d16] transition-colors duration-75 cursor-pointer select-none">
+      <div id="local-p2" class="relative flex-1 w-full flex flex-col items-center justify-center p-6 pt-16 bg-[#0e0e12] transition-colors duration-75 cursor-pointer select-none">
         <div class="p2-rotated flex flex-col items-center text-center pointer-events-none w-full">
           <div class="flex items-center gap-2 mb-2">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/30">ИГРОК 2</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-fuchsia-500/20 text-white/80 border border-fuchsia-400/30">ИГРОК 2</span>
             <span id="p2-score-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-white/10 text-white">Счёт: 0</span>
           </div>
           <div id="p2-status" class="font-display text-4xl sm:text-5xl tracking-wide text-white">ГОТОВ?</div>
@@ -342,9 +521,9 @@
 
       <!-- Center Glowing Divider & Controls -->
       <div class="relative z-30 h-0 flex items-center justify-center">
-        <div class="w-full h-[2px] bg-gradient-to-r from-cyan-400 via-white to-fuchsia-500 shadow-[0_0_15px_#00f0ff]"></div>
-        <div id="local-center-controls" class="absolute flex items-center gap-2 bg-[#08080c]/95 border border-white/20 rounded-full px-3 py-1.5 shadow-2xl backdrop-blur-md">
-          <button id="btn-local-start" class="px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider active:scale-95 transition shadow-[0_0_15px_rgba(0,255,136,0.4)]">
+        <div class="w-full h-[2px] bg-white/15"></div>
+        <div id="local-center-controls" class="absolute flex items-center gap-2 bg-[#161823]/95 border border-white/20 rounded-full px-3 py-1.5 shadow-2xl backdrop-blur-md">
+          <button id="btn-local-start" class="px-4 py-1.5 rounded-full bg-[#fe2c55] text-white font-bold text-xs uppercase tracking-wider active:scale-95 transition">
             Старт раунда
           </button>
           <button id="btn-local-reset" title="Сбросить счёт" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 font-bold text-xs active:scale-95 transition">
@@ -354,10 +533,10 @@
       </div>
 
       <!-- Player 1 Half (Bottom, Normal) -->
-      <div id="local-p1" class="relative flex-1 w-full flex flex-col items-center justify-center p-6 pb-10 bg-[#090910] transition-colors duration-75 cursor-pointer select-none">
+      <div id="local-p1" class="relative flex-1 w-full flex flex-col items-center justify-center p-6 pb-10 bg-[#08080a] transition-colors duration-75 cursor-pointer select-none">
         <div class="flex flex-col items-center text-center pointer-events-none w-full">
           <div class="flex items-center gap-2 mb-2">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">ИГРОК 1</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-white/90 border border-white/15">ИГРОК 1</span>
             <span id="p1-score-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-white/10 text-white">Счёт: 0</span>
           </div>
           <div id="p1-status" class="font-display text-4xl sm:text-5xl tracking-wide text-white">ГОТОВ?</div>
@@ -374,13 +553,13 @@
       <!-- Drawer Header -->
       <div class="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/10">
         <div class="flex items-center gap-3 min-w-0">
-          <div id="drawer-avatar" class="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-cyan-400 to-fuchsia-500 flex items-center justify-center font-display text-base text-black shadow-[0_0_16px_rgba(0,240,255,0.4)]">
+          <div id="drawer-avatar" class="avatar-ring w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-cyan-400 to-fuchsia-500 flex items-center justify-center font-display text-base text-black">
             ИГ
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <input id="input-nickname" type="text" maxlength="16" value="Игрок"
-                class="bg-transparent border-b border-white/20 focus:border-cyan-400 outline-none font-extrabold text-base text-white w-32 truncate pb-0.5 transition" />
+                class="bg-transparent border-b border-white/20 focus:border-white/60 outline-none font-extrabold text-base text-white w-32 truncate pb-0.5 transition" />
             </div>
             <div class="flex items-center gap-2 mt-1">
               <span id="drawer-rank-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border">Бронза</span>
@@ -398,8 +577,9 @@
       <!-- Drawer Body -->
       <div class="flex-1 overflow-y-auto custom-scroll px-5 py-4 space-y-5">
         <!-- Challenge Friend CTA -->
-        <button id="btn-drawer-challenge" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-fuchsia-500 hover:brightness-110 active:scale-[0.98] text-black font-extrabold text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(0,240,255,0.28)] transition flex items-center justify-center gap-2">
-          <span>⚔️ Вызвать друга в Telegram</span>
+        <button id="btn-drawer-challenge" class="btn-cyber btn-cyber-primary w-full py-3 px-4 rounded-2xl font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+          <svg class="neon-icon neon-icon-sm text-white" style="filter:none" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+          <span>Вызвать друга на дуэль</span>
         </button>
 
         <!-- Stats Grid -->
@@ -410,7 +590,7 @@
           </div>
           <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
             <div class="text-[10px] uppercase tracking-wider text-white/50 font-semibold">Среднее время</div>
-            <div id="stat-avg" class="font-display text-xl text-cyan-300 mt-0.5">—</div>
+            <div id="stat-avg" class="font-display text-xl text-white/90 mt-0.5">—</div>
           </div>
           <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
             <div class="text-[10px] uppercase tracking-wider text-white/50 font-semibold">Серия / Макс.</div>
@@ -425,26 +605,44 @@
         <!-- Voiceover Packs Section -->
         <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold uppercase tracking-widest text-fuchsia-300">🔊 Озвучка (Паки)</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-widest text-white/80 flex items-center gap-1.5">
+              <svg class="neon-icon neon-icon-sm text-white/80" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span>Озвучка (Паки)</span>
+            </h3>
             <span class="text-[10px] text-white/40">Выбери стиль</span>
           </div>
 
           <div id="voice-packs-list" class="space-y-1.5">
-            <button data-pack="dota" class="voice-pack-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-between">
-              <span>⚔️ Dota Style (Стандарт)</span>
-              <span class="pack-check text-cyan-300 hidden">✓</span>
+            <button data-pack="dota" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+              <span class="flex items-center gap-2">
+                <svg class="neon-icon neon-icon-sm text-white/90" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+                <span>Dota Style (Стандарт)</span>
+              </span>
+              <span class="pack-check text-white/90 hidden">
+                <svg class="neon-icon neon-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
             </button>
-            <button data-pack="streamer" class="voice-pack-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-between">
-              <span>🔥 Стример (Мем-пародия)</span>
-              <span class="pack-check text-cyan-300 hidden">✓</span>
+            <button data-pack="streamer" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+              <span class="flex items-center gap-2">
+                <svg class="neon-icon neon-icon-sm text-amber-400" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                <span>Стример (Мем-пародия)</span>
+              </span>
+              <span class="pack-check text-white/90 hidden">
+                <svg class="neon-icon neon-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
             </button>
-            <button data-pack="custom" class="voice-pack-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-between">
-              <span>🎧 Свои MP3 (Кастом)</span>
-              <span class="pack-check text-cyan-300 hidden">✓</span>
+            <button data-pack="custom" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+              <span class="flex items-center gap-2">
+                <svg class="neon-icon neon-icon-sm text-white/80" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                <span>Свои MP3 (Кастом)</span>
+              </span>
+              <span class="pack-check text-white/90 hidden">
+                <svg class="neon-icon neon-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
             </button>
           </div>
 
-          <!-- Custom MP3 Uploader (Visible when Custom pack selected) -->
+          <!-- Custom MP3 Uploader -->
           <div id="custom-mp3-panel" class="hidden pt-2 border-t border-white/10 space-y-2">
             <div class="text-[11px] text-white/50">Загрузи свои .mp3 / .wav (действуют в текущей сессии):</div>
             <div id="custom-mp3-rows" class="space-y-1.5"></div>
@@ -472,7 +670,7 @@
 
       <!-- Drawer Footer -->
       <div class="p-4 border-t border-white/10 bg-black/30 space-y-2">
-        <button id="btn-replay-onboarding" class="w-full py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 text-xs font-bold uppercase tracking-wider transition">
+        <button id="btn-replay-onboarding" class="w-full py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-white/90 text-xs font-bold uppercase tracking-wider transition">
           Показать обучение заново
         </button>
         <button id="btn-reset-stats" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold uppercase tracking-wider transition">
@@ -482,16 +680,14 @@
     </aside>
 
     <!-- ========================================== -->
-    <!-- FIRST-TIME ONBOARDING OVERLAY (TIKTOK STYLE) -->
+    <!-- FIRST-TIME ONBOARDING OVERLAY              -->
     <!-- ========================================== -->
     <div id="onboarding-overlay" class="hidden absolute inset-0 z-[100] bg-black/82 backdrop-blur-md flex flex-col justify-between p-5 pt-4 pb-7">
-      <!-- Visual Spotlights for Step 4 (Profile icon & Rank badge area) -->
-      <div id="ob-spot-profile" class="hidden pointer-events-none absolute top-3.5 left-4 w-10 h-10 rounded-full border-2 border-cyan-400 anim-spotlight"></div>
-      <div id="ob-spot-rank" class="hidden pointer-events-none absolute top-[88px] left-5 right-5 h-[72px] rounded-2xl border-2 border-fuchsia-400/90 anim-spotlight"></div>
+      <div id="ob-spot-profile" class="hidden pointer-events-none absolute top-3.5 left-3.5 w-10 h-10 rounded-full border-2 border-white anim-spotlight"></div>
+      <div id="ob-spot-rank" class="hidden pointer-events-none absolute top-[88px] left-5 right-5 h-[72px] rounded-2xl border-2 border-white/80 anim-spotlight"></div>
 
-      <!-- Top Bar: Step Counter & Skip -->
       <div class="relative z-10 flex items-center justify-between">
-        <div id="ob-step-label" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">
+        <div id="ob-step-label" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-extrabold uppercase tracking-wider text-white/90">
           Шаг 1 из 4
         </div>
         <button id="btn-onboarding-skip" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-xs font-bold text-white/75 transition">
@@ -499,14 +695,12 @@
         </button>
       </div>
 
-      <!-- Center Dynamic Step Content -->
-      <div id="ob-content" class="relative z-10 my-auto w-full max-w-sm mx-auto rounded-3xl bg-[#10101c]/95 border border-white/15 p-5 shadow-[0_0_45px_rgba(0,240,255,0.14)] text-center">
+      <div id="ob-content" class="relative z-10 my-auto w-full max-w-sm mx-auto rounded-3xl bg-[#141418] border border-white/15 p-5  text-center">
       </div>
 
-      <!-- Bottom Controls: Dots & Primary CTA -->
       <div class="relative z-10 w-full max-w-sm mx-auto space-y-4">
         <div id="ob-dots" class="flex items-center justify-center gap-2"></div>
-        <button id="btn-onboarding-next" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-emerald-400 to-cyan-300 hover:brightness-110 active:scale-[0.98] text-black font-display text-base uppercase tracking-wider shadow-[0_0_25px_rgba(0,255,136,0.35)] transition">
+        <button id="btn-onboarding-next" class="btn-cyber btn-cyber-primary w-full py-3.5 rounded-2xl font-display text-base uppercase tracking-wider">
           Далее
         </button>
       </div>
@@ -518,7 +712,62 @@
       'use strict';
 
       /* =====================================================================
-       * 1. TELEGRAM MINI APP INTEGRATION & HAPTICS
+       * 0. CONFIGURATION (ВСТАВЬ СЮДА КЛЮЧИ FIREBASE ДЛЯ ОНЛАЙНА)
+       * ===================================================================== */
+      const BOT_USERNAME = 'TapRushduelbot'; // Имя твоего бота в Telegram
+
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDi562BvVtRTgcGXhCYE3TRolKd1t5OrMw",
+        authDomain: "base-db4d5.firebaseapp.com",
+        databaseURL: "https://base-db4d5-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "base-db4d5",
+        storageBucket: "base-db4d5.firebasestorage.app",
+        messagingSenderId: "876020205528",
+        appId: "1:876020205528:web:b6ae2c08ab67c75ef494ad",
+        measurementId: "G-E5HPY2NEYS"
+      };
+
+      /* =====================================================================
+       * 1. CUSTOM NEON SVG ICONS & AVATAR GENERATOR
+       * ===================================================================== */
+      const ICONS = {
+        bolt: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+        swords: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>`,
+        flame: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+        alert: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+        play: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+        chevronsUp: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>`,
+        chevronsRight: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>`,
+        arrowUp: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`,
+        arrowDown: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`,
+        check: (cls = '') => `<svg class="neon-icon ${cls}" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`
+      };
+
+      // Generates unique stylized avatars for bots & players via DiceBear API
+      function getAvatarUrl(seedName, isBot = true) {
+        const clean = String(seedName || 'player').replace(/^@/, '');
+        let hash = 0;
+        for (let i = 0; i < clean.length; i++) hash = ((hash << 5) - hash) + clean.charCodeAt(i);
+        const styles = isBot
+          ? ['adventurer', 'avataaars', 'micah', 'bottts-neutral']
+          : ['adventurer', 'micah'];
+        const style = styles[Math.abs(hash) % styles.length];
+        return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(clean)}&backgroundColor=0f1221,161028,0b1d26,1d0e24`;
+      }
+
+      function renderAvatarHtml(name, initials, grad, sizeClass = 'w-12 h-12', customPhotoUrl = null) {
+        const src = customPhotoUrl || getAvatarUrl(name, true);
+        return `
+          <div class="avatar-ring ${sizeClass} shrink-0 rounded-full bg-gradient-to-br ${grad} flex items-center justify-center font-display text-base text-black">
+            <img src="${src}" alt="${initials}" loading="lazy"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <span style="display:none;" class="w-full h-full items-center justify-center">${initials}</span>
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+       * 2. TELEGRAM MINI APP INTEGRATION & HAPTICS
        * ===================================================================== */
       const tg = window.Telegram?.WebApp || null;
 
@@ -527,8 +776,8 @@
         try {
           tg.ready();
           tg.expand();
-          if (tg.setHeaderColor) tg.setHeaderColor('#08080c');
-          if (tg.setBackgroundColor) tg.setBackgroundColor('#08080c');
+          if (tg.setHeaderColor) tg.setHeaderColor('#000000');
+          if (tg.setBackgroundColor) tg.setBackgroundColor('#000000');
         } catch (e) {}
       }
 
@@ -553,13 +802,15 @@
         }
       };
 
-      function shareChallenge() {
-        const bestTxt = stats.bestMs !== null ? `${stats.bestMs}` : '—';
-        const rankObj = getRankFromMs(stats.bestMs);
-        const streakTxt = stats.bestStreak || stats.streak || 0;
-        const shareText = `Я выбил ${bestTxt} мс (Ранг: ${rankObj.name}, серия ${streakTxt})! Попробуй перебить меня в тап-дуэли!`;
-        const shareUrl = window.location.href.startsWith('http') ? window.location.href : 'https://t.me/';
+      function getRoomInviteUrl(roomCode) {
+        if (BOT_USERNAME) {
+          return `https://t.me/${BOT_USERNAME}?startapp=room_${roomCode}`;
+        }
+        const base = window.location.origin + window.location.pathname;
+        return `${base}?room=${roomCode}`;
+      }
 
+      function shareTextOrLink(shareUrl, shareText) {
         if (tg?.openTelegramLink) {
           const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
           try {
@@ -569,94 +820,67 @@
         }
 
         if (navigator.share) {
-          navigator.share({ title: 'NEON TAP', text: shareText, url: shareUrl }).catch(() => {});
+          navigator.share({ title: 'TapRush', text: shareText, url: shareUrl }).catch(() => {});
           return;
         }
 
-        // Clipboard fallback via execCommand (iframe-safe)
         try {
           const ta = document.createElement('textarea');
-          ta.value = shareText;
+          ta.value = `${shareText}\n${shareUrl}`;
           ta.style.position = 'fixed';
           ta.style.opacity = '0';
           document.body.appendChild(ta);
           ta.select();
           document.execCommand('copy');
           document.body.removeChild(ta);
-          showToast('Вызов скопирован! Отправь другу');
+          showToast('Ссылка скопирована! Отправь другу');
         } catch (e) {
-          showToast('Скопируй результат и отправь другу!');
+          showToast('Скопируй ссылку и отправь другу!');
         }
       }
 
+      function shareChallenge() {
+        // If Firebase is connected, immediately create a live friend duel room!
+        if (OnlineEngine.isReady) {
+          closeProfileDrawer();
+          switchMode('online');
+          OnlineEngine.createFriendRoom(true);
+          return;
+        }
+        const bestTxt = stats.bestMs !== null ? `${stats.bestMs}` : '—';
+        const rankObj = getRankFromMs(stats.bestMs);
+        const streakTxt = stats.bestStreak || stats.streak || 0;
+        const shareText = `Я выбил ${bestTxt} мс (Ранг: ${rankObj.name}, серия ${streakTxt})! Попробуй перебить меня в TapRush!`;
+        const shareUrl = BOT_USERNAME ? `https://t.me/${BOT_USERNAME}` : window.location.href;
+        shareTextOrLink(shareUrl, shareText);
+      }
+
       /* =====================================================================
-       * 2. COMPETITIVE RANK SYSTEM (Бронза -> Титан)
+       * 3. COMPETITIVE RANK SYSTEM (Бронза -> Титан)
        * ===================================================================== */
       const COMPETITIVE_RANKS = [
-        {
-          id: 'bronze',
-          name: 'Бронза',
-          min: 245,
-          max: 290,
-          badgeClass: 'text-orange-300 bg-orange-950/60 border-orange-500/45'
-        },
-        {
-          id: 'silver',
-          name: 'Серебро',
-          min: 220,
-          max: 244,
-          badgeClass: 'text-slate-200 bg-slate-500/20 border-slate-300/40'
-        },
-        {
-          id: 'gold',
-          name: 'Золото',
-          min: 198,
-          max: 219,
-          badgeClass: 'text-yellow-300 bg-yellow-500/20 border-yellow-400/50'
-        },
-        {
-          id: 'platinum',
-          name: 'Платина',
-          min: 180,
-          max: 197,
-          badgeClass: 'text-cyan-300 bg-cyan-500/20 border-cyan-400/50'
-        },
-        {
-          id: 'diamond',
-          name: 'Алмаз',
-          min: 165,
-          max: 179,
-          badgeClass: 'text-blue-300 bg-blue-500/25 border-blue-400/60'
-        },
-        {
-          id: 'master',
-          name: 'Мастер',
-          min: 150,
-          max: 164,
-          badgeClass: 'text-fuchsia-300 bg-fuchsia-500/25 border-fuchsia-400/60'
-        },
-        {
-          id: 'titan',
-          name: 'Титан',
-          min: 135,
-          max: 149,
-          badgeClass: 'rank-titan-badge'
-        }
+        { id: 'bronze', name: 'Бронза', min: 245, max: 290, badgeClass: 'text-orange-300 bg-orange-950/60 border-orange-500/45' },
+        { id: 'silver', name: 'Серебро', min: 220, max: 244, badgeClass: 'text-slate-200 bg-slate-500/20 border-slate-300/40' },
+        { id: 'gold', name: 'Золото', min: 198, max: 219, badgeClass: 'text-yellow-300 bg-yellow-500/20 border-yellow-400/50' },
+        { id: 'platinum', name: 'Платина', min: 180, max: 197, badgeClass: 'text-white/90 bg-cyan-500/20 border-cyan-400/50' },
+        { id: 'diamond', name: 'Алмаз', min: 165, max: 179, badgeClass: 'text-blue-300 bg-blue-500/25 border-blue-400/60' },
+        { id: 'master', name: 'Мастер', min: 150, max: 164, badgeClass: 'text-white/80 bg-fuchsia-500/25 border-fuchsia-400/60' },
+        { id: 'titan', name: 'Титан', min: 135, max: 149, badgeClass: 'rank-titan-badge' }
       ];
 
       function getRankFromMs(ms) {
-        if (ms === null || ms === undefined) return COMPETITIVE_RANKS[0]; // Бронза
-        if (ms <= 149) return COMPETITIVE_RANKS[6]; // Титан
-        if (ms <= 164) return COMPETITIVE_RANKS[5]; // Мастер
-        if (ms <= 179) return COMPETITIVE_RANKS[4]; // Алмаз
-        if (ms <= 197) return COMPETITIVE_RANKS[3]; // Платина
-        if (ms <= 219) return COMPETITIVE_RANKS[2]; // Золото
-        if (ms <= 244) return COMPETITIVE_RANKS[1]; // Серебро
-        return COMPETITIVE_RANKS[0];                // Бронза
+        if (ms === null || ms === undefined) return COMPETITIVE_RANKS[0];
+        if (ms <= 149) return COMPETITIVE_RANKS[6];
+        if (ms <= 164) return COMPETITIVE_RANKS[5];
+        if (ms <= 179) return COMPETITIVE_RANKS[4];
+        if (ms <= 197) return COMPETITIVE_RANKS[3];
+        if (ms <= 219) return COMPETITIVE_RANKS[2];
+        if (ms <= 244) return COMPETITIVE_RANKS[1];
+        return COMPETITIVE_RANKS[0];
       }
 
       /* =====================================================================
-       * 3. AUDIO ENGINE + 3 VOICEOVER PACKS (Dota / Streamer / Custom MP3)
+       * 4. AUDIO ENGINE + 3 VOICEOVER PACKS
        * ===================================================================== */
       const CUSTOM_EVENTS = [
         { key: 'win', label: 'Победа (First Blood)' },
@@ -666,13 +890,7 @@
         { key: 'rampage', label: 'Rampage (5+)' }
       ];
 
-      const customAudioUrls = {
-        win: null,
-        falseStart: null,
-        doubleTap: null,
-        spree: null,
-        rampage: null
-      };
+      const customAudioUrls = { win: null, falseStart: null, doubleTap: null, spree: null, rampage: null };
 
       const STREAMER_QUOTES = {
         win: ['Сюдааа!', 'Просто база!', 'Легчайшая!'],
@@ -778,11 +996,7 @@
         triggerVoice(eventKey, dotaText = null) {
           if (!this.enabled) return;
           const pack = stats.voicePack || 'dota';
-
-          if (pack === 'custom') {
-            if (this.playCustom(eventKey)) return;
-          }
-
+          if (pack === 'custom' && this.playCustom(eventKey)) return;
           if (pack === 'streamer') {
             const list = STREAMER_QUOTES[eventKey];
             if (list && list.length) {
@@ -791,15 +1005,12 @@
             }
             return;
           }
-
-          if (dotaText) {
-            this.speak(dotaText, 'en-US', 1.12, 0.76);
-          }
+          if (dotaText) this.speak(dotaText, 'en-US', 1.12, 0.76);
         }
       };
 
       /* =====================================================================
-       * 4. PARTICLE FX CANVAS
+       * 5. PARTICLE FX CANVAS
        * ===================================================================== */
       const fxCanvas = document.getElementById('fx-canvas');
       const fxCtx = fxCanvas.getContext('2d');
@@ -860,13 +1071,13 @@
       }
 
       /* =====================================================================
-       * 5. STREAK ANNOUNCER & TOAST
+       * 6. STREAK ANNOUNCER & TOAST
        * ===================================================================== */
       const STREAK_CALLOUTS = [
         null,
         { title: 'FIRST BLOOD!', color: 'text-emerald-400 glow-green', border: 'border-emerald-400/50', speak: 'First Blood!', ev: 'win' },
-        { title: 'DOUBLE TAP!', color: 'text-cyan-300 glow-cyan', border: 'border-cyan-400/50', speak: 'Double Tap!', ev: 'doubleTap' },
-        { title: 'CLICKING SPREE!', color: 'text-fuchsia-400', border: 'border-fuchsia-400/60', speak: 'Clicking Spree!', ev: 'spree' },
+        { title: 'DOUBLE TAP!', color: 'text-white/90 glow-cyan', border: 'border-cyan-400/50', speak: 'Double Tap!', ev: 'doubleTap' },
+        { title: 'CLICKING SPREE!', color: 'text-white/80', border: 'border-fuchsia-400/60', speak: 'Clicking Spree!', ev: 'spree' },
         { title: 'DOMINATING!', color: 'text-amber-400 glow-gold', border: 'border-amber-400/60', speak: 'Dominating!', ev: 'spree' },
         { title: 'RAMPAGE!', color: 'text-yellow-300 glow-gold', border: 'border-yellow-400', speak: 'Rampage!', ev: 'rampage' }
       ];
@@ -912,7 +1123,7 @@
         toastTimer = setTimeout(() => {
           el.classList.add('opacity-0', '-translate-y-2');
           el.classList.remove('opacity-100', 'translate-y-0');
-        }, 1900);
+        }, 2000);
       }
 
       function triggerShake(mega = false) {
@@ -923,9 +1134,10 @@
       }
 
       /* =====================================================================
-       * 6. PERSISTENT STATS, MMR & LEADERBOARD
+       * 7. PERSISTENT STATS, MMR & LEADERBOARD
        * ===================================================================== */
       const STORAGE_KEY = 'neon_tap_tma_v3';
+      const PLAYER_ID_KEY = 'taprush_player_uid';
       const MOCK_LEADERBOARD = [
         { name: 'turbo.fox', ms: 138 },
         { name: '@k.voronov', ms: 146 },
@@ -938,11 +1150,32 @@
         { name: 'катя24', ms: 256 }
       ];
 
+      function getPlayerId() {
+        const tgId = tg?.initDataUnsafe?.user?.id;
+        if (tgId) return `tg_${tgId}`;
+        try {
+          let id = localStorage.getItem(PLAYER_ID_KEY);
+          if (!id) {
+            id = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+            localStorage.setItem(PLAYER_ID_KEY, id);
+          }
+          return id;
+        } catch (e) {
+          return 'u_' + Math.random().toString(36).slice(2, 10);
+        }
+      }
+
+      const PLAYER_UID = getPlayerId();
+
       function getDefaultNickname() {
         const u = tg?.initDataUnsafe?.user;
         if (u?.username) return u.username.slice(0, 16);
         if (u?.first_name) return u.first_name.slice(0, 16);
         return 'Игрок';
+      }
+
+      function getUserPhotoUrl() {
+        return tg?.initDataUnsafe?.user?.photo_url || null;
       }
 
       function loadStats() {
@@ -973,9 +1206,7 @@
       let stats = loadStats();
 
       function saveStats() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
-        } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (e) {}
       }
 
       function recordDuelResult({ opponentName, playerMs, opponentMs, outcome, isLucky }) {
@@ -1015,9 +1246,9 @@
         const pack = stats.voicePack || 'dota';
         document.querySelectorAll('.voice-pack-btn').forEach(btn => {
           const isSelected = btn.getAttribute('data-pack') === pack;
-          btn.className = `voice-pack-btn w-full text-left px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
+          btn.className = `voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
             isSelected
-              ? 'bg-cyan-500/20 border-cyan-400/60 text-white shadow-[0_0_10px_rgba(0,240,255,0.2)]'
+              ? 'bg-white/15 border-white/40 text-white '
               : 'bg-white/5 border-white/10 text-white/65 hover:bg-white/10'
           }`;
           btn.querySelector('.pack-check').classList.toggle('hidden', !isSelected);
@@ -1031,11 +1262,13 @@
           <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/10 text-[11px]">
             <span class="font-semibold text-white/80 truncate">${ev.label}</span>
             <div class="flex items-center gap-1.5 shrink-0">
-              <label class="cursor-pointer px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-cyan-300 font-bold transition">
+              <label class="cursor-pointer px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 font-bold transition">
                 <span id="mp3-status-${ev.key}">Файл</span>
                 <input type="file" accept="audio/*" data-mp3-event="${ev.key}" class="hidden" />
               </label>
-              <button data-mp3-test="${ev.key}" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold transition" title="Проверить">▶</button>
+              <button data-mp3-test="${ev.key}" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold transition flex items-center" title="Проверить">
+                ${ICONS.play('neon-icon-sm')}
+              </button>
             </div>
           </div>
         `).join('');
@@ -1047,7 +1280,7 @@
             if (!file) return;
             if (customAudioUrls[key]) URL.revokeObjectURL(customAudioUrls[key]);
             customAudioUrls[key] = URL.createObjectURL(file);
-            document.getElementById(`mp3-status-${key}`).textContent = '✓ OK';
+            document.getElementById(`mp3-status-${key}`).innerHTML = `${ICONS.check('neon-icon-sm inline')} OK`;
             showToast(`Загружен звук: ${file.name.slice(0, 18)}`);
           });
         });
@@ -1055,19 +1288,26 @@
         container.querySelectorAll('button[data-mp3-test]').forEach(btn => {
           btn.addEventListener('click', () => {
             const key = btn.getAttribute('data-mp3-test');
-            if (!AudioEngine.playCustom(key)) {
-              showToast('Сначала выбери MP3 файл');
-            }
+            if (!AudioEngine.playCustom(key)) showToast('Сначала выбери MP3 файл');
           });
         });
       }
 
+      function renderDrawerAvatar() {
+        const avatarEl = document.getElementById('drawer-avatar');
+        const initials = (stats.nickname || 'ИГ').slice(0, 2).toUpperCase();
+        const url = getUserPhotoUrl() || getAvatarUrl(stats.nickname, false);
+        avatarEl.innerHTML = `
+          <img src="${url}" alt="${initials}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <span style="display:none;" class="w-full h-full items-center justify-center">${initials}</span>
+        `;
+      }
+
       function renderProfileDrawer() {
         const nickInput = document.getElementById('input-nickname');
-        if (document.activeElement !== nickInput) {
-          nickInput.value = stats.nickname;
-        }
-        document.getElementById('drawer-avatar').textContent = (stats.nickname || 'ИГ').slice(0, 2).toUpperCase();
+        if (document.activeElement !== nickInput) nickInput.value = stats.nickname;
+        renderDrawerAvatar();
+
         document.getElementById('stat-best').textContent = stats.bestMs !== null ? `${stats.bestMs} мс` : '—';
         const avg = stats.validTimes.length
           ? Math.round(stats.validTimes.reduce((a, b) => a + b, 0) / stats.validTimes.length)
@@ -1084,7 +1324,6 @@
 
         renderVoicePacksUI();
 
-        // Leaderboard with classic competitive rank badges
         const board = [...MOCK_LEADERBOARD.map(p => ({ ...p, isUser: false }))];
         if (stats.bestMs !== null) {
           board.push({ name: `${stats.nickname} (Ты)`, ms: stats.bestMs, isUser: true });
@@ -1094,10 +1333,10 @@
         document.getElementById('leaderboard-list').innerHTML = board.map((p, idx) => {
           const r = getRankFromMs(p.ms);
           return `
-            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${p.isUser ? 'bg-cyan-500/20 border-cyan-400/60 shadow-[0_0_12px_rgba(0,240,255,0.2)]' : 'bg-white/5 border-white/5'}">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${p.isUser ? 'bg-white/15 border-white/40 ' : 'bg-white/5 border-white/5'}">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-5 text-xs font-black shrink-0 ${idx < 3 ? 'text-amber-400' : 'text-white/40'}">#${idx + 1}</span>
-                <span class="text-xs sm:text-sm font-bold truncate ${p.isUser ? 'text-cyan-300' : 'text-white'}">${p.name}</span>
+                <span class="text-xs sm:text-sm font-bold truncate ${p.isUser ? 'text-white/90' : 'text-white'}">${p.name}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border ${r.badgeClass}">${r.name}</span>
@@ -1107,10 +1346,9 @@
           `;
         }).join('');
 
-        // History (last 15)
         const histEl = document.getElementById('history-list');
         if (stats.history.length === 0) {
-          histEl.innerHTML = `<div class="text-xs text-white/40 text-center py-4">Сыграй первую дуэль в ленте</div>`;
+          histEl.innerHTML = `<div class="text-xs text-white/40 text-center py-4">Сыграй первую дуэль в ленте или онлайн</div>`;
         } else {
           histEl.innerHTML = stats.history.map(h => {
             const isWin = h.outcome === 'WIN';
@@ -1135,7 +1373,481 @@
       }
 
       /* =====================================================================
-       * 7. PROCEDURAL NON-REPEATING BOT GENERATOR (4 Styles, ~5% Gaming)
+       * 8. REAL-TIME ONLINE ENGINE (FIREBASE REALTIME DATABASE)
+       * ===================================================================== */
+      const OnlineEngine = {
+        db: null,
+        isReady: false,
+        serverOffset: 0,
+        roomCode: null,
+        role: null, // 'host' | 'guest'
+        roomRef: null,
+        queueRef: null,
+        roundTimer: null,
+        settleTimer: null,
+        phase: 'IDLE', // IDLE | WAIT | GO | DONE
+        goLocalTimestamp: 0,
+        lastRoundId: 0,
+        resultRecordedForRound: 0,
+        currentRoomData: null,
+
+        init() {
+          const hasConfig = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL);
+          const setupNotice = document.getElementById('firebase-setup-notice');
+          const statusLabel = document.getElementById('online-status-label');
+          const dot = document.getElementById('online-dot');
+
+          if (!hasConfig || typeof firebase === 'undefined') {
+            this.isReady = false;
+            setupNotice.classList.remove('hidden');
+            statusLabel.textContent = 'Требуется Firebase';
+            dot.classList.replace('bg-emerald-400', 'bg-amber-400');
+            return;
+          }
+
+          try {
+            if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+            this.db = firebase.database();
+            this.isReady = true;
+            setupNotice.classList.add('hidden');
+            statusLabel.textContent = 'Онлайн активен';
+
+            this.db.ref('.info/serverTimeOffset').on('value', (snap) => {
+              this.serverOffset = snap.val() || 0;
+            });
+          } catch (e) {
+            this.isReady = false;
+            setupNotice.classList.remove('hidden');
+          }
+        },
+
+        nowServer() {
+          return Date.now() + this.serverOffset;
+        },
+
+        showSubView(viewName) {
+          document.getElementById('online-lobby').classList.toggle('hidden', viewName !== 'lobby');
+          document.getElementById('online-waiting').classList.toggle('hidden', viewName !== 'waiting');
+          document.getElementById('online-arena-wrap').classList.toggle('hidden', viewName !== 'arena');
+          const sec = document.getElementById('mode-online');
+          sec.classList.remove('phase-wait', 'phase-go', 'phase-falsestart');
+        },
+
+        generateRoomCode() {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let code = '';
+          for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+          return code;
+        },
+
+        async startQuickMatch() {
+          if (!this.isReady) {
+            showToast('Сначала вставь ключи Firebase в index.html');
+            return;
+          }
+          AudioEngine.unlock();
+          this.cleanup();
+          this.showSubView('waiting');
+          document.getElementById('online-wait-title').textContent = 'ПОИСК СОПЕРНИКА...';
+          document.getElementById('online-wait-sub').textContent = 'Ищем игрока в очереди в реальном времени';
+          document.getElementById('online-room-share-box').classList.add('hidden');
+
+          const queueRoot = this.db.ref('taprush_queue');
+          try {
+            const snap = await queueRoot.once('value');
+            const entries = snap.val() || {};
+            const now = this.nowServer();
+            let matched = null;
+
+            for (const [key, entry] of Object.entries(entries)) {
+              if (entry && entry.uid !== PLAYER_UID && entry.roomCode && (now - (entry.ts || 0) < 45000)) {
+                matched = { key, ...entry };
+                break;
+              }
+            }
+
+            if (matched) {
+              // Claim the opponent's queue entry and join their room
+              await queueRoot.child(matched.key).remove();
+              await this.joinRoom(matched.roomCode);
+            } else {
+              // Create a room and publish it to the queue
+              const code = this.generateRoomCode();
+              await this.createRoomInternal(code, false);
+              this.queueRef = queueRoot.child(PLAYER_UID);
+              await this.queueRef.set({
+                uid: PLAYER_UID,
+                name: stats.nickname,
+                roomCode: code,
+                ts: firebase.database.ServerValue.TIMESTAMP
+              });
+              this.queueRef.onDisconnect().remove();
+            }
+          } catch (e) {
+            showToast('Ошибка подключения к базе');
+            this.showSubView('lobby');
+          }
+        },
+
+        async createFriendRoom(autoShare = false) {
+          if (!this.isReady) {
+            showToast('Сначала вставь ключи Firebase в index.html');
+            return;
+          }
+          AudioEngine.unlock();
+          this.cleanup();
+          const code = this.generateRoomCode();
+          await this.createRoomInternal(code, true);
+          if (autoShare) this.shareCurrentRoom();
+        },
+
+        async createRoomInternal(code, showShareBox) {
+          this.roomCode = code;
+          this.role = 'host';
+          this.showSubView('waiting');
+          document.getElementById('online-wait-title').textContent = showShareBox ? 'ЖДЁМ ДРУГА...' : 'ПОИСК СОПЕРНИКА...';
+          document.getElementById('online-wait-sub').textContent = showShareBox
+            ? 'Как только друг перейдет по ссылке, дуэль начнется'
+            : 'Ждём подключения второго игрока';
+          document.getElementById('online-room-share-box').classList.toggle('hidden', !showShareBox);
+          document.getElementById('online-room-code-display').textContent = code;
+
+          this.roomRef = this.db.ref(`taprush_rooms/${code}`);
+          await this.roomRef.set({
+            status: 'WAITING',
+            roundId: 0,
+            createdAt: firebase.database.ServerValue.TIMESTAMP,
+            host: {
+              uid: PLAYER_UID,
+              name: stats.nickname,
+              photo: getUserPhotoUrl() || '',
+              ms: null,
+              falseStart: false,
+              rematch: false
+            }
+          });
+          this.roomRef.onDisconnect().remove();
+          this.listenRoom();
+        },
+
+        async joinRoom(rawCode) {
+          if (!this.isReady) {
+            showToast('Онлайн требует настройки Firebase');
+            return;
+          }
+          const code = String(rawCode || '').trim().toUpperCase();
+          if (code.length < 4) {
+            showToast('Введи корректный код комнаты');
+            return;
+          }
+          AudioEngine.unlock();
+          this.cleanup();
+          this.roomCode = code;
+          this.role = 'guest';
+          this.roomRef = this.db.ref(`taprush_rooms/${code}`);
+
+          try {
+            const snap = await this.roomRef.once('value');
+            const data = snap.val();
+            if (!data || !data.host) {
+              showToast('Комната не найдена или уже закрыта');
+              this.showSubView('lobby');
+              return;
+            }
+            if (data.guest && data.guest.uid !== PLAYER_UID) {
+              showToast('Комната уже заполнена');
+              this.showSubView('lobby');
+              return;
+            }
+
+            await this.roomRef.child('guest').set({
+              uid: PLAYER_UID,
+              name: stats.nickname,
+              photo: getUserPhotoUrl() || '',
+              ms: null,
+              falseStart: false,
+              rematch: false
+            });
+
+            this.showSubView('arena');
+            this.listenRoom();
+          } catch (e) {
+            showToast('Не удалось войти в комнату');
+            this.showSubView('lobby');
+          }
+        },
+
+        shareCurrentRoom() {
+          if (!this.roomCode) return;
+          const url = getRoomInviteUrl(this.roomCode);
+          const text = `Го в дуэль на реакцию в TapRush! Комната: ${this.roomCode}`;
+          shareTextOrLink(url, text);
+        },
+
+        listenRoom() {
+          if (!this.roomRef) return;
+          this.roomRef.on('value', (snap) => {
+            const data = snap.val();
+            if (!data) {
+              if (this.roomCode) {
+                showToast('Соперник покинул комнату');
+                this.cleanup();
+                this.showSubView('lobby');
+              }
+              return;
+            }
+            this.currentRoomData = data;
+            this.handleRoomUpdate(data);
+          });
+        },
+
+        handleRoomUpdate(data) {
+          const opp = this.role === 'host' ? data.guest : data.host;
+          const me = this.role === 'host' ? data.host : data.guest;
+
+          // If opponent just joined and I am host -> remove from queue and launch round 1!
+          if (this.role === 'host' && data.guest && data.status === 'WAITING') {
+            if (this.queueRef) {
+              this.queueRef.remove().catch(() => {});
+              this.queueRef = null;
+            }
+            this.launchNewRound(1);
+            return;
+          }
+
+          if (!opp) return;
+
+          // Update opponent header
+          this.showSubView('arena');
+          document.getElementById('online-opp-name').textContent = opp.name || 'Игрок';
+          document.getElementById('online-room-meta').textContent = `Комната: ${this.roomCode} • Раунд ${data.roundId || 1}`;
+          const oppInit = (opp.name || 'OP').slice(0, 2).toUpperCase();
+          document.getElementById('online-opp-avatar').outerHTML = `
+            <div id="online-opp-avatar" class="avatar-ring w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center font-display text-base text-black">
+              <img src="${opp.photo || getAvatarUrl(opp.name, false)}" alt="${oppInit}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <span style="display:none;" class="w-full h-full items-center justify-center">${oppInit}</span>
+            </div>
+          `;
+
+          // Host starts next round if both clicked Rematch
+          if (this.role === 'host' && data.status === 'FINISHED' && data.host?.rematch && data.guest?.rematch) {
+            this.launchNewRound((data.roundId || 1) + 1);
+            return;
+          }
+
+          // New round started
+          if (data.status === 'PLAYING' && data.roundId !== this.lastRoundId) {
+            this.lastRoundId = data.roundId;
+            this.beginSynchronizedRound(data.goAt);
+          }
+
+          // Check if round finished (either false start or both submitted ms)
+          if (data.status === 'PLAYING' && data.host && data.guest) {
+            const hDone = data.host.falseStart || data.host.ms !== null && data.host.ms !== undefined;
+            const gDone = data.guest.falseStart || data.guest.ms !== null && data.guest.ms !== undefined;
+            if (data.host.falseStart || data.guest.falseStart || (hDone && gDone)) {
+              if (this.role === 'host') {
+                this.roomRef.update({ status: 'FINISHED' }).catch(() => {});
+              }
+            }
+          }
+
+          if (data.status === 'FINISHED') {
+            this.renderOnlineResult(data);
+          }
+        },
+
+        launchNewRound(nextRoundId) {
+          if (!this.roomRef) return;
+          const delay = 2000 + Math.floor(Math.random() * 2800);
+          const goAt = this.nowServer() + delay;
+          this.roomRef.update({
+            status: 'PLAYING',
+            roundId: nextRoundId,
+            goAt,
+            'host/ms': null,
+            'host/falseStart': false,
+            'host/rematch': false,
+            'guest/ms': null,
+            'guest/falseStart': false,
+            'guest/rematch': false
+          });
+        },
+
+        beginSynchronizedRound(goAtServerMs) {
+          clearTimeout(this.roundTimer);
+          clearTimeout(this.settleTimer);
+          this.phase = 'WAIT';
+
+          const sec = document.getElementById('mode-online');
+          sec.classList.remove('phase-go', 'phase-falsestart');
+          sec.classList.add('phase-wait');
+
+          document.getElementById('online-arena-status').textContent = 'ЖДИ ЗЕЛЕНЫЙ...';
+          document.getElementById('online-arena-status').className = 'font-display text-4xl sm:text-5xl text-amber-400 glow-amber';
+          document.getElementById('online-arena-sub').textContent = 'Не жми раньше времени!';
+          document.getElementById('online-arena-footer').innerHTML = `<div class="text-xs font-semibold text-white/35">Онлайн-синхронизация активна</div>`;
+
+          const waitMs = Math.max(250, goAtServerMs - this.nowServer());
+          this.roundTimer = setTimeout(() => {
+            if (this.phase !== 'WAIT') return;
+            this.phase = 'GO';
+            this.goLocalTimestamp = performance.now();
+
+            sec.classList.remove('phase-wait');
+            sec.classList.add('phase-go');
+            document.getElementById('online-arena-status').textContent = 'ЖМИ!';
+            document.getElementById('online-arena-status').className = 'font-display text-6xl sm:text-7xl text-[#03150b]';
+            document.getElementById('online-arena-sub').textContent = '';
+
+            AudioEngine.playGo();
+            Haptics.impact('medium');
+          }, waitMs);
+        },
+
+        handleTap() {
+          if (!this.roomRef || !this.role) return;
+          if (this.phase !== 'WAIT' && this.phase !== 'GO') return;
+
+          clearTimeout(this.roundTimer);
+          const sec = document.getElementById('mode-online');
+
+          if (this.phase === 'WAIT') {
+            this.phase = 'DONE';
+            sec.classList.remove('phase-wait');
+            sec.classList.add('phase-falsestart');
+            AudioEngine.playFalseStart();
+            AudioEngine.triggerVoice('falseStart', 'Too early!');
+            Haptics.notify('error');
+            triggerShake(false);
+
+            this.roomRef.child(this.role).update({ falseStart: true, ms: null });
+            return;
+          }
+
+          if (this.phase === 'GO') {
+            const reactionMs = Math.max(1, Math.round(performance.now() - this.goLocalTimestamp));
+            this.phase = 'DONE';
+            sec.classList.remove('phase-go');
+
+            document.getElementById('online-arena-status').textContent = `${reactionMs} мс`;
+            document.getElementById('online-arena-status').className = 'font-display text-5xl text-white/90 glow-cyan';
+            document.getElementById('online-arena-sub').textContent = 'Ждём результат соперника...';
+
+            this.roomRef.child(this.role).update({ ms: reactionMs, falseStart: false });
+          }
+        },
+
+        renderOnlineResult(data) {
+          clearTimeout(this.roundTimer);
+          this.phase = 'DONE';
+          const sec = document.getElementById('mode-online');
+          sec.classList.remove('phase-wait', 'phase-go');
+
+          const me = this.role === 'host' ? data.host : data.guest;
+          const opp = this.role === 'host' ? data.guest : data.host;
+          if (!me || !opp) return;
+
+          let outcome = 'LOSS';
+          let subtitle = '';
+          if (me.falseStart) {
+            outcome = 'FALSE_START';
+            subtitle = 'Ты нажал раньше сигнала';
+            sec.classList.add('phase-falsestart');
+          } else if (opp.falseStart) {
+            outcome = 'WIN';
+            subtitle = `${opp.name} фальстартнул!`;
+          } else if (me.ms !== null && opp.ms !== null) {
+            const diff = Math.abs(me.ms - opp.ms);
+            if (me.ms <= opp.ms) {
+              outcome = 'WIN';
+              subtitle = diff === 0 ? 'Ничья в твою пользу!' : `Опередил на ${diff} мс!`;
+            } else {
+              outcome = 'LOSS';
+              subtitle = `Отстал на ${diff} мс`;
+            }
+          }
+
+          if (this.resultRecordedForRound !== data.roundId) {
+            this.resultRecordedForRound = data.roundId;
+            const isLucky = me.ms !== null && me.ms < 100;
+            recordDuelResult({
+              opponentName: `${opp.name} (PvP)`,
+              playerMs: me.ms ?? null,
+              opponentMs: opp.ms ?? null,
+              outcome,
+              isLucky
+            });
+            if (outcome === 'WIN') {
+              AudioEngine.playWin();
+              Haptics.notify('success');
+              showStreakBanner(stats.streak);
+            } else if (outcome === 'LOSS') {
+              AudioEngine.playLose();
+              AudioEngine.triggerVoice('loss');
+              Haptics.notify('error');
+              triggerShake(false);
+            }
+          }
+
+          const isWin = outcome === 'WIN';
+          const statusEl = document.getElementById('online-arena-status');
+          const subEl = document.getElementById('online-arena-sub');
+
+          statusEl.textContent = outcome === 'FALSE_START' ? 'ФАЛЬСТАРТ!' : (isWin ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ');
+          statusEl.className = `font-display text-4xl sm:text-5xl ${isWin ? 'text-emerald-400 glow-green' : 'text-rose-400 glow-red'}`;
+
+          subEl.innerHTML = `
+            <div class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold ${isWin ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-rose-500/20 text-rose-300 border border-rose-400/30'}">${subtitle}</div>
+            <div class="grid grid-cols-2 gap-3 w-full max-w-xs mx-auto mt-4">
+              <div class="p-3 rounded-2xl bg-white/5 border ${isWin ? 'border-emerald-400/40' : 'border-white/10'}">
+                <div class="text-[10px] uppercase tracking-wider text-white/50 font-bold">Ты</div>
+                <div class="font-display text-2xl ${isWin ? 'text-emerald-400' : 'text-white'} mt-1">${me.falseStart ? 'ФАЛЬСТ.' : (me.ms !== null ? me.ms + ' мс' : '—')}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-white/5 border ${!isWin ? 'border-rose-400/40' : 'border-white/10'}">
+                <div class="text-[10px] uppercase tracking-wider text-white/50 font-bold truncate">${opp.name}</div>
+                <div class="font-display text-2xl text-white/85 mt-1">${opp.falseStart ? 'ФАЛЬСТ.' : (opp.ms !== null ? opp.ms + ' мс' : '—')}</div>
+              </div>
+            </div>
+          `;
+
+          const myReady = !!me.rematch;
+          document.getElementById('online-arena-footer').innerHTML = `
+            <button id="btn-online-rematch" class="btn-cyber ${myReady ? '' : 'btn-cyber-primary'} px-7 py-3 rounded-full font-extrabold text-xs uppercase tracking-wider flex items-center gap-2">
+              ${ICONS.bolt(myReady ? 'neon-icon-sm text-white/90' : 'neon-icon-sm text-white')}
+              <span>${myReady ? 'Ждём соперника...' : 'Реванш'}</span>
+            </button>
+          `;
+
+          document.getElementById('btn-online-rematch').onclick = () => {
+            if (!this.roomRef || myReady) return;
+            this.roomRef.child(this.role).update({ rematch: true });
+          };
+        },
+
+        cleanup() {
+          clearTimeout(this.roundTimer);
+          clearTimeout(this.settleTimer);
+          if (this.queueRef) {
+            this.queueRef.remove().catch(() => {});
+            this.queueRef = null;
+          }
+          if (this.roomRef) {
+            this.roomRef.off();
+            if (this.role === 'host') this.roomRef.remove().catch(() => {});
+            this.roomRef = null;
+          }
+          this.roomCode = null;
+          this.role = null;
+          this.phase = 'IDLE';
+          this.lastRoundId = 0;
+          this.resultRecordedForRound = 0;
+          this.currentRoomData = null;
+        }
+      };
+
+      /* =====================================================================
+       * 9. PROCEDURAL NON-REPEATING BOT GENERATOR
        * ===================================================================== */
       const usedNicknames = new Set();
 
@@ -1184,9 +1896,7 @@
 
       const SEPARATORS = ['_', '.', ''];
 
-      function pick(arr) {
-        return arr[Math.floor(Math.random() * arr.length)];
-      }
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
       function generateUniqueNickname() {
         for (let attempt = 0; attempt < 40; attempt++) {
@@ -1194,25 +1904,21 @@
           let nick = '';
 
           if (roll < 0.05) {
-            // ~5% rare gaming easter eggs
             nick = pick(RARE_GAMING_NICKS);
             if (usedNicknames.has(nick)) nick += Math.floor(10 + Math.random() * 89);
           } else if (roll < 0.45) {
-            // Style 1: Everyday Russian/Latin names + numbers/cities
             const useCyr = Math.random() < 0.22;
             const base = useCyr ? pick(FIRST_NAMES_CYR) : pick(FIRST_NAMES_LATIN);
             const sep = pick(SEPARATORS);
             const suf = useCyr ? String(Math.floor(1 + Math.random() * 99)) : pick(NAME_SUFFIXES);
             nick = `${base}${sep}${suf}`;
           } else if (roll < 0.80) {
-            // Style 2: Street / meme / casual combos
             const pref = pick(VIBE_PREFIXES);
             const sep = pick(SEPARATORS);
             const noun = pick(VIBE_NOUNS);
             const num = Math.random() < 0.35 ? String(Math.floor(10 + Math.random() * 89)) : '';
             nick = `${pref}${sep}${noun}${num}`;
           } else {
-            // Style 3: Telegram-style handles
             const init = pick(TG_INITIALS);
             const sep = Math.random() < 0.5 ? '.' : '_';
             const surname = pick(TG_SURNAMES);
@@ -1225,7 +1931,6 @@
             return nick;
           }
         }
-
         const fallback = `user_${Date.now().toString(36).slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
         usedNicknames.add(fallback);
         return fallback;
@@ -1251,21 +1956,19 @@
         const name = generateUniqueNickname();
         const cleanName = name.replace(/^@/, '');
 
-        // Dynamic difficulty: First 2 opponents are easier (230-290ms, Бронза/Серебро)
         let rankObj, avgMs;
         if (id < 2) {
           avgMs = Math.floor(230 + Math.random() * 60);
           rankObj = getRankFromMs(avgMs);
         } else {
-          // Mix across all 7 ranks from Бронза up to Титан
           const tierRoll = Math.random();
-          if (tierRoll < 0.16) rankObj = COMPETITIVE_RANKS[0];      // Бронза
-          else if (tierRoll < 0.34) rankObj = COMPETITIVE_RANKS[1]; // Серебро
-          else if (tierRoll < 0.54) rankObj = COMPETITIVE_RANKS[2]; // Золото
-          else if (tierRoll < 0.72) rankObj = COMPETITIVE_RANKS[3]; // Платина
-          else if (tierRoll < 0.85) rankObj = COMPETITIVE_RANKS[4]; // Алмаз
-          else if (tierRoll < 0.94) rankObj = COMPETITIVE_RANKS[5]; // Мастер
-          else rankObj = COMPETITIVE_RANKS[6];                      // Титан
+          if (tierRoll < 0.16) rankObj = COMPETITIVE_RANKS[0];
+          else if (tierRoll < 0.34) rankObj = COMPETITIVE_RANKS[1];
+          else if (tierRoll < 0.54) rankObj = COMPETITIVE_RANKS[2];
+          else if (tierRoll < 0.72) rankObj = COMPETITIVE_RANKS[3];
+          else if (tierRoll < 0.85) rankObj = COMPETITIVE_RANKS[4];
+          else if (tierRoll < 0.94) rankObj = COMPETITIVE_RANKS[5];
+          else rankObj = COMPETITIVE_RANKS[6];
 
           avgMs = Math.floor(rankObj.min + Math.random() * (rankObj.max - rankObj.min + 1));
         }
@@ -1281,7 +1984,7 @@
           avgMs,
           streak,
           grad,
-          phase: 'IDLE', // IDLE | WAIT | GO | RESULT
+          phase: 'IDLE',
           result: null
         };
       }
@@ -1302,12 +2005,10 @@
         card.id = `feed-card-${idx}`;
         card.style.top = `${idx * 100}%`;
         card.innerHTML = `
-          <!-- Opponent Header -->
+          <!-- Opponent Header with Custom Avatar -->
           <div class="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl p-3 backdrop-blur-md">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br ${opp.grad} flex items-center justify-center font-display text-lg text-black shadow-lg">
-                ${opp.initials}
-              </div>
+              ${renderAvatarHtml(opp.name, opp.initials, opp.grad, 'w-12 h-12')}
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span class="font-extrabold text-base text-white truncate">${opp.name}</span>
@@ -1318,7 +2019,7 @@
                 </div>
               </div>
             </div>
-            ${opp.streak > 0 ? `<div class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold">🔥 ${opp.streak}</div>` : ''}
+            ${opp.streak > 0 ? `<div class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold">${ICONS.flame('neon-icon-sm text-amber-400')}<span>${opp.streak}</span></div>` : ''}
           </div>
 
           <!-- Center Arena -->
@@ -1329,7 +2030,10 @@
 
           <!-- Bottom Bar -->
           <div id="card-footer-${idx}" class="flex flex-col items-center gap-2.5 pb-1">
-            <div class="text-xs font-semibold text-white/40 tracking-wide">↑ Свайп вверх — следующий соперник</div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-white/40 tracking-wide">
+              ${ICONS.arrowUp('neon-icon-sm text-cyan-400/70')}
+              <span>Свайп вверх — следующий соперник</span>
+            </div>
           </div>
         `;
         feedTrack.appendChild(card);
@@ -1367,9 +2071,8 @@
         `;
         footerEl.innerHTML = `<div class="text-xs font-semibold text-white/30">Держи палец наготове</div>`;
 
-        // ~10% chance bot false-starts before green signal
         const botWillFalseStart = Math.random() < 0.10;
-        const delay = 1500 + Math.random() * 3000; // 1.5s - 4.5s
+        const delay = 1500 + Math.random() * 3000;
 
         activeDuelTimer = setTimeout(() => {
           if (currentFeedIdx !== idx || opp.phase !== 'WAIT' || currentMode !== 'feed') return;
@@ -1412,7 +2115,6 @@
         }
 
         if (opp.phase === 'WAIT') {
-          // Player FALSE START
           clearActiveDuelTimer();
           opp.phase = 'RESULT';
           const cardEl = document.getElementById(`feed-card-${idx}`);
@@ -1489,8 +2191,9 @@
             </div>
 
             ${res.isLucky ? `
-              <div class="mt-2.5 px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold">
-                ⚠️ Угадал! &lt;100 мс — не в рекорд
+              <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold">
+                ${ICONS.alert('neon-icon-sm text-amber-400')}
+                <span>Угадал! &lt;100 мс — не в рекорд</span>
               </div>
             ` : ''}
 
@@ -1511,7 +2214,8 @@
 
             ${stats.streak > 0 ? `
               <div class="mt-4 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold">
-                🔥 Серия: ${stats.streak}
+                ${ICONS.flame('neon-icon-sm text-amber-400')}
+                <span>Серия: ${stats.streak}</span>
               </div>
             ` : ''}
           `;
@@ -1519,14 +2223,19 @@
 
         footerEl.innerHTML = `
           <div class="flex items-center gap-2.5">
-            <button data-rematch="${idx}" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 border border-white/20 text-white font-extrabold text-xs uppercase tracking-wider transition shadow-lg">
-              ⚡ Реванш
+            <button data-rematch="${idx}" class="btn-cyber-ghost px-5 py-2.5 rounded-full hover:bg-white/15 active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider transition flex items-center gap-1.5">
+              ${ICONS.bolt('neon-icon-sm text-amber-400')}
+              <span>Реванш</span>
             </button>
-            <button data-challenge="1" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-400/20 to-fuchsia-500/20 hover:from-cyan-400/30 hover:to-fuchsia-500/30 active:scale-95 border border-cyan-400/40 text-cyan-200 font-extrabold text-xs uppercase tracking-wider transition shadow-lg">
-              ⚔️ Вызвать друга
+            <button data-challenge="1" class="btn-cyber px-5 py-2.5 rounded-full text-white font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5">
+              ${ICONS.swords('neon-icon-sm text-white/90')}
+              <span>Вызвать друга</span>
             </button>
           </div>
-          <div class="text-xs font-semibold text-white/45 animate-pulse">↑ Свайп вверх — следующий</div>
+          <div class="inline-flex items-center gap-1 text-xs font-semibold text-white/45 animate-pulse">
+            ${ICONS.arrowUp('neon-icon-sm text-cyan-400/70')}
+            <span>Свайп вверх — следующий</span>
+          </div>
         `;
       }
 
@@ -1550,7 +2259,7 @@
       }
 
       /* =====================================================================
-       * 8. FEED TOUCH / MOUSE / KEYBOARD GESTURES
+       * 10. FEED TOUCH / MOUSE / KEYBOARD GESTURES
        * ===================================================================== */
       const feedViewport = document.getElementById('feed-viewport');
       let pointerStartX = 0;
@@ -1602,18 +2311,15 @@
           openProfileDrawer();
           return;
         }
-
         if (dy < -50 && absY > absX) {
           goToFeedIndex(currentFeedIdx + 1);
           return;
         }
-
         if (dy > 50 && absY > absX) {
           if (currentFeedIdx > 0) goToFeedIndex(currentFeedIdx - 1);
           else showToast('Это первый соперник в ленте');
           return;
         }
-
         if (absX < 12 && absY < 12) {
           const opp = feedCards[currentFeedIdx];
           if (opp && opp.phase === 'IDLE') handleFeedTap(currentFeedIdx);
@@ -1635,7 +2341,13 @@
       }, { passive: true });
 
       window.addEventListener('keydown', (e) => {
-        if (currentMode !== 'feed' || isDrawerOpen || isOnboardingOpen) return;
+        if (isDrawerOpen || isOnboardingOpen) return;
+        if (currentMode === 'online' && e.code === 'Space') {
+          e.preventDefault();
+          OnlineEngine.handleTap();
+          return;
+        }
+        if (currentMode !== 'feed') return;
         if (e.code === 'Space') {
           e.preventDefault();
           AudioEngine.unlock();
@@ -1652,7 +2364,30 @@
       });
 
       /* =====================================================================
-       * 9. PROFILE DRAWER & SETTINGS HANDLERS
+       * 11. ONLINE UI EVENT BINDINGS
+       * ===================================================================== */
+      document.getElementById('btn-online-quick').addEventListener('click', () => OnlineEngine.startQuickMatch());
+      document.getElementById('btn-online-create').addEventListener('click', () => OnlineEngine.createFriendRoom(false));
+      document.getElementById('btn-online-join').addEventListener('click', () => {
+        const code = document.getElementById('input-room-code').value;
+        OnlineEngine.joinRoom(code);
+      });
+      document.getElementById('btn-share-room-link').addEventListener('click', () => OnlineEngine.shareCurrentRoom());
+      document.getElementById('btn-online-cancel').addEventListener('click', () => {
+        OnlineEngine.cleanup();
+        OnlineEngine.showSubView('lobby');
+      });
+      document.getElementById('btn-online-leave').addEventListener('click', () => {
+        OnlineEngine.cleanup();
+        OnlineEngine.showSubView('lobby');
+      });
+      document.getElementById('online-tap-zone').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        OnlineEngine.handleTap();
+      });
+
+      /* =====================================================================
+       * 12. PROFILE DRAWER & SETTINGS HANDLERS
        * ===================================================================== */
       let isDrawerOpen = false;
       const drawerEl = document.getElementById('profile-drawer');
@@ -1679,7 +2414,7 @@
       document.getElementById('input-nickname').addEventListener('input', (e) => {
         const val = e.target.value.trim() || 'Игрок';
         stats.nickname = val;
-        document.getElementById('drawer-avatar').textContent = val.slice(0, 2).toUpperCase();
+        renderDrawerAvatar();
         saveStats();
       });
 
@@ -1729,7 +2464,7 @@
       });
 
       /* =====================================================================
-       * 10. MODE 2: SPLIT-SCREEN 1v1 LOCAL DUEL
+       * 13. MODE 3: SPLIT-SCREEN 1v1 LOCAL DUEL
        * ===================================================================== */
       const localState = {
         phase: 'IDLE',
@@ -1876,43 +2611,41 @@
       });
 
       /* =====================================================================
-       * 11. NAVIGATION TABS & SOUND TOGGLE
+       * 14. NAVIGATION TABS & SOUND TOGGLE
        * ===================================================================== */
       let currentMode = 'feed';
-      const modeFeed = document.getElementById('mode-feed');
-      const modeLocal = document.getElementById('mode-local');
-      const tabFeed = document.getElementById('tab-feed');
-      const tabLocal = document.getElementById('tab-local');
-      const tabFeedBar = document.getElementById('tab-feed-bar');
-      const tabLocalBar = document.getElementById('tab-local-bar');
+      const modes = {
+        feed: { el: document.getElementById('mode-feed'), tab: document.getElementById('tab-feed'), bar: document.getElementById('tab-feed-bar'), flex: false },
+        online: { el: document.getElementById('mode-online'), tab: document.getElementById('tab-online'), bar: document.getElementById('tab-online-bar'), flex: true },
+        local: { el: document.getElementById('mode-local'), tab: document.getElementById('tab-local'), bar: document.getElementById('tab-local-bar'), flex: true }
+      };
 
       function switchMode(mode) {
         if (currentMode === mode) return;
+        if (currentMode === 'online') OnlineEngine.cleanup();
         currentMode = mode;
         clearActiveDuelTimer();
         clearTimeout(localState.timer);
 
-        if (mode === 'feed') {
-          modeFeed.classList.remove('hidden');
-          modeLocal.classList.add('hidden');
-          modeLocal.classList.remove('flex');
-          tabFeed.classList.replace('text-white/50', 'text-white');
-          tabLocal.classList.replace('text-white', 'text-white/50');
-          tabFeedBar.classList.remove('opacity-0');
-          tabLocalBar.classList.add('opacity-0');
-        } else {
-          modeFeed.classList.add('hidden');
-          modeLocal.classList.remove('hidden');
-          modeLocal.classList.add('flex');
-          tabLocal.classList.replace('text-white/50', 'text-white');
-          tabFeed.classList.replace('text-white', 'text-white/50');
-          tabLocalBar.classList.remove('opacity-0');
-          tabFeedBar.classList.add('opacity-0');
+        Object.entries(modes).forEach(([key, cfg]) => {
+          const active = key === mode;
+          cfg.el.classList.toggle('hidden', !active);
+          if (cfg.flex) cfg.el.classList.toggle('flex', active);
+          cfg.tab.classList.toggle('text-white', active);
+          cfg.tab.classList.toggle('font-extrabold', active);
+          cfg.tab.classList.toggle('text-white/50', !active);
+          cfg.tab.classList.toggle('font-bold', !active);
+          cfg.bar.classList.toggle('opacity-0', !active);
+        });
+
+        if (mode === 'online') {
+          OnlineEngine.showSubView('lobby');
         }
       }
 
-      tabFeed.addEventListener('click', () => switchMode('feed'));
-      tabLocal.addEventListener('click', () => switchMode('local'));
+      document.getElementById('tab-feed').addEventListener('click', () => switchMode('feed'));
+      document.getElementById('tab-online').addEventListener('click', () => switchMode('online'));
+      document.getElementById('tab-local').addEventListener('click', () => switchMode('local'));
 
       document.getElementById('btn-sound').addEventListener('click', () => {
         AudioEngine.enabled = !AudioEngine.enabled;
@@ -1922,7 +2655,7 @@
       });
 
       /* =====================================================================
-       * 12. FIRST-TIME ONBOARDING GUIDE (TIKTOK STYLE)
+       * 15. FIRST-TIME ONBOARDING GUIDE (SVG ICONS ONLY)
        * ===================================================================== */
       const ONBOARDING_KEY = 'taprush_onboarding_done';
       let isOnboardingOpen = false;
@@ -1945,17 +2678,19 @@
             </div>
             <h2 class="font-display text-2xl text-white tracking-wide">Жди зеленый и жми</h2>
             <p class="text-sm text-white/75 mt-2.5 leading-relaxed">
-              Экран загорается <span class="text-emerald-400 font-bold">зеленым</span> - тапай быстрее соперника.
+              Экран загорается <span class="text-emerald-400 font-bold">зеленым</span> — тапай быстрее соперника.
             </p>
             <div class="mt-3 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300">
-              Нажал раньше времени - фальстарт и мгновенный проигрыш!
+              Нажал раньше времени — фальстарт и мгновенный проигрыш!
             </div>
           `
         },
         {
           title: 'Какая скорость крутая?',
           html: `
-            <div class="text-3xl mb-2">⚡</div>
+            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-cyan-500/10 border border-white/15 flex items-center justify-center">
+              ${ICONS.bolt('neon-icon-xl text-white/90')}
+            </div>
             <h2 class="font-display text-2xl text-white tracking-wide">Какая скорость крутая?</h2>
             <div class="mt-4 space-y-2 text-left">
               <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35">
@@ -1963,10 +2698,10 @@
                   <span>150-250 мс</span>
                   <span>Хороший старт</span>
                 </div>
-                <div class="text-[11px] text-white/70 mt-0.5">Обычный человек - уверенная реакция</div>
+                <div class="text-[11px] text-white/70 mt-0.5">Обычный человек — уверенная реакция</div>
               </div>
               <div class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/45">
-                <div class="flex items-center justify-between text-xs font-extrabold text-cyan-300">
+                <div class="flex items-center justify-between text-xs font-extrabold text-white/90">
                   <span>120-140 мс</span>
                   <span>Топ-уровень</span>
                 </div>
@@ -1977,7 +2712,7 @@
                   <span>Быстрее 100 мс</span>
                   <span>Анти-абуз</span>
                 </div>
-                <div class="text-[11px] text-white/70 mt-0.5">Случайное угадывание - в мировой рекорд не засчитывается</div>
+                <div class="text-[11px] text-white/70 mt-0.5">Случайное угадывание — в рекорд не засчитывается</div>
               </div>
             </div>
           `
@@ -1986,37 +2721,37 @@
           title: 'Листай как рилсы',
           html: `
             <div class="relative h-24 flex items-center justify-center mb-2">
-              <div class="w-16 h-24 rounded-2xl border border-white/15 bg-white/5 flex items-center justify-center">
-                <div class="text-4xl anim-swipe-up">👆</div>
+              <div class="w-16 h-24 rounded-2xl border border-white/15 bg-cyan-500/5 flex items-center justify-center">
+                <div class="anim-swipe-up text-white/90">${ICONS.chevronsUp('neon-icon-xl')}</div>
               </div>
             </div>
             <h2 class="font-display text-2xl text-white tracking-wide">Листай как рилсы</h2>
             <div class="mt-3.5 space-y-2 text-left text-xs">
               <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span class="text-lg text-cyan-300 font-black">↑</span>
-                <span class="text-white/80"><strong class="text-white">Свайп вверх</strong> - сразу новый соперник и старт дуэли.</span>
+                ${ICONS.arrowUp('text-white/90')}
+                <span class="text-white/80"><strong class="text-white">Свайп вверх</strong> — сразу новый соперник и старт дуэли.</span>
               </div>
               <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span class="text-lg text-fuchsia-300 font-black">↓</span>
-                <span class="text-white/80"><strong class="text-white">Свайп вниз</strong> - вернуться к прошлому матчу.</span>
+                ${ICONS.arrowDown('text-white/80')}
+                <span class="text-white/80"><strong class="text-white">Свайп вниз</strong> — вернуться к прошлому матчу.</span>
               </div>
             </div>
           `
         },
         {
-          title: 'Ранг, профиль и озвучки',
+          title: 'Онлайн, ранги и озвучки',
           html: `
             <div class="relative h-20 flex items-center justify-center mb-2">
-              <div class="w-28 h-14 rounded-2xl border border-white/15 bg-white/5 flex items-center justify-center">
-                <div class="text-3xl anim-swipe-right">👉</div>
+              <div class="w-28 h-14 rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/5 flex items-center justify-center">
+                <div class="anim-swipe-right text-white/80">${ICONS.chevronsRight('neon-icon-xl')}</div>
               </div>
             </div>
-            <h2 class="font-display text-2xl text-white tracking-wide">Ранг, профиль и озвучки</h2>
+            <h2 class="font-display text-2xl text-white tracking-wide">Онлайн, ранги и озвучки</h2>
             <p class="text-xs text-white/75 mt-2.5 leading-relaxed">
-              Сверху на карточке виден <strong class="text-fuchsia-300">ранг соперника</strong> (от Бронзы до Титана).
+              Во вкладке <strong class="text-emerald-300">Онлайн</strong> можно сразиться с реальным соперником или создать комнату для друга.
             </p>
             <p class="text-xs text-white/75 mt-2 leading-relaxed">
-              Нажми на <strong class="text-cyan-300">иконку профиля</strong> слева сверху или сделай <strong class="text-cyan-300">свайп вправо</strong> - там твои рекорды, таблица лидеров, история матчей и выбор озвучки.
+              Свайп вправо или <strong class="text-white/90">иконка профиля</strong> открывают рекорды, таблицу лидеров и выбор озвучки.
             </p>
           `
         }
@@ -2029,14 +2764,12 @@
 
         obDots.innerHTML = ONBOARDING_STEPS.map((_, i) => `
           <span class="h-2 rounded-full transition-all duration-200 ${
-            i === onboardingStep ? 'w-7 bg-cyan-400 shadow-[0_0_10px_#00f0ff]' : 'w-2 bg-white/25'
+            i === onboardingStep ? 'w-7 bg-white' : 'w-2 bg-white/25'
           }"></span>
         `).join('');
 
         const isLast = onboardingStep === ONBOARDING_STEPS.length - 1;
         btnOnboardingNext.textContent = isLast ? 'Погнали!' : 'Далее';
-
-        // Highlight profile icon & rank card area on Step 4
         obSpotProfile.classList.toggle('hidden', !isLast);
         obSpotRank.classList.toggle('hidden', !isLast);
       }
@@ -2056,7 +2789,6 @@
         obSpotRank.classList.add('hidden');
         try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch (e) {}
 
-        // Start the first duel right after finishing/skipping onboarding
         const currentOpp = feedCards[currentFeedIdx];
         if (currentMode === 'feed' && currentOpp && currentOpp.phase === 'IDLE') {
           startFeedDuel(currentFeedIdx);
@@ -2087,22 +2819,38 @@
       });
 
       /* =====================================================================
-       * 13. INIT
+       * 16. DEEP-LINK ROOM AUTO-JOIN & INIT
        * ===================================================================== */
+      function detectInviteRoomCode() {
+        const startParam = tg?.initDataUnsafe?.start_param || '';
+        if (startParam.startsWith('room_')) return startParam.replace('room_', '').trim();
+        const urlParams = new URLSearchParams(window.location.search);
+        const qRoom = urlParams.get('room');
+        if (qRoom) return qRoom.trim();
+        return null;
+      }
+
       window.addEventListener('resize', resizeFxCanvas);
       window.onload = () => {
         initTelegram();
         resizeFxCanvas();
+        OnlineEngine.init();
         buildCustomMp3Rows();
         ensureFeedBuffer();
         updateFeedTransform();
         renderProfileDrawer();
 
+        const inviteRoom = detectInviteRoomCode();
+        if (inviteRoom) {
+          try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch (e) {}
+          switchMode('online');
+          OnlineEngine.joinRoom(inviteRoom);
+          return;
+        }
+
         let onboardingDone = false;
         try { onboardingDone = localStorage.getItem(ONBOARDING_KEY) === '1'; } catch (e) {}
-        if (!onboardingDone) {
-          openOnboarding();
-        }
+        if (!onboardingDone) openOnboarding();
       };
     })();
   </script>
