@@ -353,17 +353,12 @@
         </svg>
       </button>
 
-      <!-- Center Tabs (Лента | Онлайн | 1 на 1) -->
-      <div class="flex items-center gap-3.5">
-        <button id="tab-feed" class="relative py-1 text-sm sm:text-base font-extrabold tracking-wide text-white transition">
-          Лента
+      <!-- Center Tabs (Лента | 1 на 1) -->
+      <div class="flex items-center gap-5">
+        <button id="tab-feed" class="relative py-1 text-sm sm:text-base font-extrabold tracking-wide text-white transition flex items-center gap-1.5">
+          <span id="online-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>Лента</span>
           <span id="tab-feed-bar" class="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-white transition-all"></span>
-        </button>
-        <div class="w-px h-3.5 bg-white/20"></div>
-        <button id="tab-online" class="relative py-1 text-sm sm:text-base font-bold tracking-wide text-white/50 hover:text-white/80 transition flex items-center gap-1.5">
-          <span id="online-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
-          <span>Онлайн</span>
-          <span id="tab-online-bar" class="absolute left-0 right-0 -bottom-1 h-0.5 rounded-full bg-white opacity-0 transition-all"></span>
         </button>
         <div class="w-px h-3.5 bg-white/20"></div>
         <button id="tab-local" class="relative py-1 text-sm sm:text-base font-bold tracking-wide text-white/50 hover:text-white/80 transition">
@@ -602,30 +597,23 @@
           </div>
         </div>
 
-        <!-- Voiceover Packs Section -->
+        <!-- Voiceover Section -->
         <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-extrabold uppercase tracking-widest text-white/80 flex items-center gap-1.5">
               <svg class="neon-icon neon-icon-sm text-white/80" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-              <span>Озвучка (Паки)</span>
+              <span>Озвучка</span>
             </h3>
-            <span class="text-[10px] text-white/40">Выбери стиль</span>
+            <button id="btn-test-voice" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-white/85 active:scale-95 transition">
+              Проверить
+            </button>
           </div>
 
           <div id="voice-packs-list" class="space-y-1.5">
-            <button data-pack="dota" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+            <button data-pack="tts" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
               <span class="flex items-center gap-2">
-                <svg class="neon-icon neon-icon-sm text-white/90" viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
-                <span>Dota Style (Стандарт)</span>
-              </span>
-              <span class="pack-check text-white/90 hidden">
-                <svg class="neon-icon neon-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-            </button>
-            <button data-pack="streamer" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
-              <span class="flex items-center gap-2">
-                <svg class="neon-icon neon-icon-sm text-amber-400" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                <span>Стример (Мем-пародия)</span>
+                <svg class="neon-icon neon-icon-sm text-white/90" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                <span>Стандартная (голос системы)</span>
               </span>
               <span class="pack-check text-white/90 hidden">
                 <svg class="neon-icon neon-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
@@ -634,7 +622,16 @@
             <button data-pack="custom" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
               <span class="flex items-center gap-2">
                 <svg class="neon-icon neon-icon-sm text-white/80" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-                <span>Свои MP3 (Кастом)</span>
+                <span>Свои MP3 файлы</span>
+              </span>
+              <span class="pack-check text-white/90 hidden">
+                <svg class="neon-icon neon-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+            <button data-pack="none" class="voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between">
+              <span class="flex items-center gap-2">
+                <svg class="neon-icon neon-icon-sm text-white/50" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                <span>Без голоса (только звуки)</span>
               </span>
               <span class="pack-check text-white/90 hidden">
                 <svg class="neon-icon neon-icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
@@ -804,7 +801,7 @@
 
       function getRoomInviteUrl(roomCode) {
         if (BOT_USERNAME) {
-          return `https://t.me/${BOT_USERNAME}?startapp=room_${roomCode}`;
+          return `https://t.me/${BOT_USERNAME}?start=room_${roomCode}`;
         }
         const base = window.location.origin + window.location.pathname;
         return `${base}?room=${roomCode}`;
@@ -880,30 +877,45 @@
       }
 
       /* =====================================================================
-       * 4. AUDIO ENGINE + 3 VOICEOVER PACKS
+       * 4. AUDIO ENGINE + SYSTEM TTS & CUSTOM MP3
        * ===================================================================== */
       const CUSTOM_EVENTS = [
-        { key: 'win', label: 'Победа (First Blood)' },
+        { key: 'win', label: 'Победа (1)' },
         { key: 'falseStart', label: 'Фальстарт' },
-        { key: 'doubleTap', label: 'Double Tap (2)' },
-        { key: 'spree', label: 'Clicking Spree (3-4)' },
-        { key: 'rampage', label: 'Rampage (5+)' }
+        { key: 'doubleTap', label: 'Серия 2' },
+        { key: 'spree', label: 'Серия 3-4' },
+        { key: 'rampage', label: 'Серия 5+' }
       ];
 
       const customAudioUrls = { win: null, falseStart: null, doubleTap: null, spree: null, rampage: null };
 
-      const STREAMER_QUOTES = {
-        win: ['Сюдааа!', 'Просто база!', 'Легчайшая!'],
-        doubleTap: ['Двойной заход!', 'Сюдааа, пошла жара!'],
-        loss: ['Да ладно, читы?!', 'Анлаки, брат!', 'Лагает, реально!'],
-        falseStart: ['Куда жмешь, дядя?!', 'Рано, остынь!'],
-        spree: ['НЫААА! Легчайшая!', 'Разнес кабину!', 'Просто машина!'],
-        rampage: ['НЫААА! РАЗНЕС КАБИНУ! ЭТО БАЗА!', 'ОСТАНОВИТЕ ЕГО! ЧИТЫ!']
+      const TTS_PHRASES = {
+        win: { ru: 'Победа!', en: 'First Blood!' },
+        doubleTap: { ru: 'Двойная победа!', en: 'Double Tap!' },
+        spree: { ru: 'Серия побед!', en: 'Clicking Spree!' },
+        rampage: { ru: 'Неудержимый!', en: 'Rampage!' },
+        falseStart: { ru: 'Фальстарт!', en: 'Too early!' },
+        loss: { ru: 'Поражение', en: 'Defeat' }
       };
 
       const AudioEngine = {
         ctx: null,
         enabled: true,
+        voices: [],
+
+        initVoices() {
+          if (!('speechSynthesis' in window)) return;
+          const load = () => {
+            try {
+              const v = window.speechSynthesis.getVoices();
+              if (v && v.length) this.voices = v;
+            } catch (e) {}
+          };
+          load();
+          if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+            window.speechSynthesis.onvoiceschanged = load;
+          }
+        },
 
         unlock() {
           if (!this.ctx) {
@@ -912,6 +924,12 @@
           }
           if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume().catch(() => {});
+          }
+          if ('speechSynthesis' in window) {
+            if (!this.voices.length) this.initVoices();
+            try {
+              if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            } catch (e) {}
           }
         },
 
@@ -966,17 +984,49 @@
           this.playTone(310, 'sine', 0.055, 0.06, 490);
         },
 
-        speak(text, lang = 'en-US', rate = 1.12, pitch = 0.78) {
-          if (!this.enabled || !('speechSynthesis' in window)) return;
+        speakEvent(eventKey, isTest = false) {
+          if (!this.enabled) return false;
+          if (!('speechSynthesis' in window)) {
+            if (isTest) showToast('Браузер не поддерживает синтез речи');
+            return false;
+          }
+          const phraseObj = TTS_PHRASES[eventKey] || { ru: 'Проверка звука', en: 'Sound check' };
+          const allVoices = this.voices.length ? this.voices : (window.speechSynthesis.getVoices() || []);
+          const ruVoice = allVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+          const enVoice = allVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+
+          let chosenVoice = ruVoice || enVoice || allVoices[0] || null;
+          let textToSpeak = ruVoice ? phraseObj.ru : (enVoice ? phraseObj.en : phraseObj.ru);
+          let langToUse = chosenVoice ? chosenVoice.lang : 'ru-RU';
+
+          const runUtter = () => {
+            try {
+              const utter = new SpeechSynthesisUtterance(textToSpeak);
+              if (chosenVoice) utter.voice = chosenVoice;
+              utter.lang = langToUse;
+              utter.rate = 1.08;
+              utter.pitch = 1.0;
+              utter.volume = 1.0;
+              // Keep global ref to avoid Android WebView GC cutting off speech
+              window._taprushUtter = utter;
+              window.speechSynthesis.speak(utter);
+            } catch (e) {}
+          };
+
           try {
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = lang;
-            utter.rate = rate;
-            utter.pitch = pitch;
-            utter.volume = 0.95;
-            window.speechSynthesis.speak(utter);
-          } catch (e) {}
+            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+              window.speechSynthesis.cancel();
+              setTimeout(runUtter, 70);
+            } else {
+              runUtter();
+            }
+            if (isTest && allVoices.length === 0) {
+              showToast('Голос отправлен (если тихо - в системе нет пакета TTS)');
+            }
+            return true;
+          } catch (e) {
+            return false;
+          }
         },
 
         playCustom(eventKey) {
@@ -993,19 +1043,15 @@
           }
         },
 
-        triggerVoice(eventKey, dotaText = null) {
+        triggerVoice(eventKey) {
           if (!this.enabled) return;
-          const pack = stats.voicePack || 'dota';
-          if (pack === 'custom' && this.playCustom(eventKey)) return;
-          if (pack === 'streamer') {
-            const list = STREAMER_QUOTES[eventKey];
-            if (list && list.length) {
-              const phrase = list[Math.floor(Math.random() * list.length)];
-              this.speak(phrase, 'ru-RU', 1.18, 1.05);
-            }
+          const pack = stats.voicePack || 'tts';
+          if (pack === 'none') return;
+          if (pack === 'custom') {
+            this.playCustom(eventKey);
             return;
           }
-          if (dotaText) this.speak(dotaText, 'en-US', 1.12, 0.76);
+          this.speakEvent(eventKey, false);
         }
       };
 
@@ -1184,14 +1230,14 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (!parsed.nickname) parsed.nickname = getDefaultNickname();
-            if (!parsed.voicePack) parsed.voicePack = 'dota';
+            if (!parsed.voicePack || parsed.voicePack === 'dota' || parsed.voicePack === 'streamer') parsed.voicePack = 'tts';
             if (typeof parsed.mmr !== 'number') parsed.mmr = 1000;
             return parsed;
           }
         } catch (e) {}
         return {
           nickname: getDefaultNickname(),
-          voicePack: 'dota',
+          voicePack: 'tts',
           mmr: 1000,
           bestMs: null,
           validTimes: [],
@@ -1243,7 +1289,7 @@
       }
 
       function renderVoicePacksUI() {
-        const pack = stats.voicePack || 'dota';
+        const pack = stats.voicePack || 'tts';
         document.querySelectorAll('.voice-pack-btn').forEach(btn => {
           const isSelected = btn.getAttribute('data-pack') === pack;
           btn.className = `voice-pack-btn w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
@@ -1390,6 +1436,127 @@
         lastRoundId: 0,
         resultRecordedForRound: 0,
         currentRoomData: null,
+        feedSearchTimer: null,
+        COOLDOWN_MS: 10 * 60 * 1000, // 10 минут кулдаун на повторную встречу с тем же игроком
+        COOLDOWN_KEY: 'taprush_pvp_cooldowns',
+
+        getCooldowns() {
+          try {
+            const raw = localStorage.getItem(this.COOLDOWN_KEY);
+            const data = raw ? JSON.parse(raw) : {};
+            const now = Date.now();
+            const clean = {};
+            for (const [uid, ts] of Object.entries(data)) {
+              if (now - ts < this.COOLDOWN_MS) clean[uid] = ts;
+            }
+            return clean;
+          } catch (e) { return {}; }
+        },
+
+        isOnCooldown(uid) {
+          if (!uid) return false;
+          const cd = this.getCooldowns();
+          return Boolean(cd[uid] && (Date.now() - cd[uid] < this.COOLDOWN_MS));
+        },
+
+        markCooldown(uid) {
+          if (!uid) return;
+          try {
+            const cd = this.getCooldowns();
+            cd[uid] = Date.now();
+            localStorage.setItem(this.COOLDOWN_KEY, JSON.stringify(cd));
+          } catch (e) {}
+        },
+
+        // Seamless matchmaking inside the Feed (1.2s micro-pause, then fallback to bot)
+        async tryFeedMatch(feedIdx, onFallbackBot) {
+          clearTimeout(this.feedSearchTimer);
+          if (!this.isReady) {
+            onFallbackBot();
+            return;
+          }
+          this.cleanup();
+          const queueRoot = this.db.ref('taprush_queue');
+          try {
+            const snap = await queueRoot.once('value');
+            const entries = snap.val() || {};
+            const now = this.nowServer();
+            let matched = null;
+
+            for (const [key, entry] of Object.entries(entries)) {
+              if (
+                entry &&
+                entry.uid !== PLAYER_UID &&
+                entry.roomCode &&
+                !this.isOnCooldown(entry.uid) &&
+                (now - (entry.ts || 0) < 25000)
+              ) {
+                matched = { key, ...entry };
+                break;
+              }
+            }
+
+            if (matched) {
+              await queueRoot.child(matched.key).remove();
+              switchMode('online');
+              await this.joinRoom(matched.roomCode);
+              return;
+            }
+
+            // No one waiting right now: briefly enter queue for 1.2s
+            const code = this.generateRoomCode();
+            this.roomCode = code;
+            this.role = 'host';
+            this.roomRef = this.db.ref(`taprush_rooms/${code}`);
+            await this.roomRef.set({
+              status: 'WAITING',
+              roundId: 0,
+              createdAt: firebase.database.ServerValue.TIMESTAMP,
+              host: {
+                uid: PLAYER_UID,
+                name: stats.nickname,
+                photo: getUserPhotoUrl() || '',
+                ms: null,
+                falseStart: false,
+                rematch: false
+              }
+            });
+            this.roomRef.onDisconnect().remove();
+
+            this.queueRef = queueRoot.child(PLAYER_UID);
+            await this.queueRef.set({
+              uid: PLAYER_UID,
+              name: stats.nickname,
+              roomCode: code,
+              ts: firebase.database.ServerValue.TIMESTAMP
+            });
+            this.queueRef.onDisconnect().remove();
+
+            let matchedWhileWaiting = false;
+            this.roomRef.child('guest').on('value', (gSnap) => {
+              if (gSnap.val() && !matchedWhileWaiting) {
+                matchedWhileWaiting = true;
+                clearTimeout(this.feedSearchTimer);
+                if (this.queueRef) { this.queueRef.remove().catch(() => {}); this.queueRef = null; }
+                this.roomRef.child('guest').off();
+                switchMode('online');
+                this.listenRoom();
+                this.launchNewRound(1);
+              }
+            });
+
+            this.feedSearchTimer = setTimeout(() => {
+              if (matchedWhileWaiting) return;
+              this.cleanup();
+              if (currentMode === 'feed' && currentFeedIdx === feedIdx) {
+                onFallbackBot();
+              }
+            }, 1250);
+          } catch (e) {
+            this.cleanup();
+            onFallbackBot();
+          }
+        },
 
         init() {
           const hasConfig = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL);
@@ -1602,8 +1769,10 @@
         },
 
         handleRoomUpdate(data) {
-          const opp = this.role === 'host' ? data.guest : data.host;
-          const me = this.role === 'host' ? data.host : data.guest;
+          const isHost = Boolean(data.host && data.host.uid === PLAYER_UID);
+          this.role = isHost ? 'host' : 'guest';
+          const opp = isHost ? data.guest : data.host;
+          const me = isHost ? data.host : data.guest;
 
           // If opponent just joined and I am host -> remove from queue and launch round 1!
           if (this.role === 'host' && data.guest && data.status === 'WAITING') {
@@ -1744,8 +1913,10 @@
           const sec = document.getElementById('mode-online');
           sec.classList.remove('phase-wait', 'phase-go');
 
-          const me = this.role === 'host' ? data.host : data.guest;
-          const opp = this.role === 'host' ? data.guest : data.host;
+          const isHost = Boolean(data.host && data.host.uid === PLAYER_UID);
+          this.role = isHost ? 'host' : 'guest';
+          const me = isHost ? data.host : data.guest;
+          const opp = isHost ? data.guest : data.host;
           if (!me || !opp) return;
 
           let outcome = 'LOSS';
@@ -1771,6 +1942,7 @@
           if (this.resultRecordedForRound !== data.roundId) {
             this.resultRecordedForRound = data.roundId;
             const isLucky = me.ms !== null && me.ms < 100;
+            if (opp.uid) OnlineEngine.markCooldown(opp.uid);
             recordDuelResult({
               opponentName: `${opp.name} (PvP)`,
               playerMs: me.ms ?? null,
@@ -1813,15 +1985,26 @@
 
           const myReady = !!me.rematch;
           document.getElementById('online-arena-footer').innerHTML = `
-            <button id="btn-online-rematch" class="btn-cyber ${myReady ? '' : 'btn-cyber-primary'} px-7 py-3 rounded-full font-extrabold text-xs uppercase tracking-wider flex items-center gap-2">
-              ${ICONS.bolt(myReady ? 'neon-icon-sm text-white/90' : 'neon-icon-sm text-white')}
-              <span>${myReady ? 'Ждём соперника...' : 'Реванш'}</span>
-            </button>
+            <div class="flex items-center gap-2.5">
+              <button id="btn-online-rematch" class="btn-cyber ${myReady ? '' : 'btn-cyber-primary'} px-6 py-3 rounded-full font-extrabold text-xs uppercase tracking-wider flex items-center gap-2">
+                ${ICONS.bolt(myReady ? 'neon-icon-sm text-white/90' : 'neon-icon-sm text-white')}
+                <span>${myReady ? 'Ждём соперника...' : 'Реванш'}</span>
+              </button>
+              <button id="btn-online-next-feed" class="btn-cyber-ghost px-5 py-3 rounded-full hover:bg-white/15 active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 transition">
+                ${ICONS.arrowUp('neon-icon-sm text-white/80')}
+                <span>В ленту</span>
+              </button>
+            </div>
           `;
 
           document.getElementById('btn-online-rematch').onclick = () => {
             if (!this.roomRef || myReady) return;
             this.roomRef.child(this.role).update({ rematch: true });
+          };
+          document.getElementById('btn-online-next-feed').onclick = () => {
+            OnlineEngine.cleanup();
+            switchMode('feed');
+            goToFeedIndex(currentFeedIdx + 1);
           };
         },
 
@@ -2250,11 +2433,23 @@
 
         const targetOpp = feedCards[currentFeedIdx];
         if (targetOpp.phase === 'IDLE') {
+          const arenaEl = document.getElementById(`card-arena-${newIdx}`);
+          if (arenaEl && OnlineEngine.isReady) {
+            arenaEl.innerHTML = `
+              <div class="w-10 h-10 rounded-full border-2 border-white/15 border-t-white anim-radar mb-3"></div>
+              <div class="font-display text-xl text-white/85">ПОИСК СОПЕРНИКА...</div>
+              <div class="text-xs text-white/45 mt-1">Подбираем живого игрока</div>
+            `;
+          }
           activeDuelTimer = setTimeout(() => {
             if (currentFeedIdx === newIdx && currentMode === 'feed' && targetOpp.phase === 'IDLE') {
-              startFeedDuel(newIdx);
+              OnlineEngine.tryFeedMatch(newIdx, () => {
+                if (currentFeedIdx === newIdx && currentMode === 'feed' && targetOpp.phase === 'IDLE') {
+                  startFeedDuel(newIdx);
+                }
+              });
             }
-          }, 340);
+          }, 220);
         }
       }
 
@@ -2375,11 +2570,11 @@
       document.getElementById('btn-share-room-link').addEventListener('click', () => OnlineEngine.shareCurrentRoom());
       document.getElementById('btn-online-cancel').addEventListener('click', () => {
         OnlineEngine.cleanup();
-        OnlineEngine.showSubView('lobby');
+        switchMode('feed');
       });
       document.getElementById('btn-online-leave').addEventListener('click', () => {
         OnlineEngine.cleanup();
-        OnlineEngine.showSubView('lobby');
+        switchMode('feed');
       });
       document.getElementById('online-tap-zone').addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -2424,10 +2619,22 @@
           saveStats();
           renderVoicePacksUI();
           AudioEngine.unlock();
-          if (stats.voicePack === 'dota') AudioEngine.triggerVoice('win', 'First Blood!');
-          else if (stats.voicePack === 'streamer') AudioEngine.triggerVoice('spree');
-          else showToast('Загрузи свои MP3 ниже');
+          if (stats.voicePack === 'tts') AudioEngine.speakEvent('win', true);
+          else if (stats.voicePack === 'custom') showToast('Загрузи свои MP3 ниже');
+          else showToast('Голосовые фразы выключены');
         });
+      });
+
+      document.getElementById('btn-test-voice').addEventListener('click', () => {
+        AudioEngine.unlock();
+        AudioEngine.playWin();
+        if (stats.voicePack === 'custom') {
+          if (!AudioEngine.playCustom('win')) showToast('Загрузи MP3 для события Победа');
+        } else if (stats.voicePack === 'none') {
+          showToast('Включен режим без голоса');
+        } else {
+          AudioEngine.speakEvent('win', true);
+        }
       });
 
       let drawerTouchX = 0;
@@ -2616,27 +2823,39 @@
       let currentMode = 'feed';
       const modes = {
         feed: { el: document.getElementById('mode-feed'), tab: document.getElementById('tab-feed'), bar: document.getElementById('tab-feed-bar'), flex: false },
-        online: { el: document.getElementById('mode-online'), tab: document.getElementById('tab-online'), bar: document.getElementById('tab-online-bar'), flex: true },
+        online: { el: document.getElementById('mode-online'), tab: document.getElementById('tab-feed'), bar: document.getElementById('tab-feed-bar'), flex: true },
         local: { el: document.getElementById('mode-local'), tab: document.getElementById('tab-local'), bar: document.getElementById('tab-local-bar'), flex: true }
       };
 
       function switchMode(mode) {
         if (currentMode === mode) return;
-        if (currentMode === 'online') OnlineEngine.cleanup();
+        if (currentMode === 'online' && mode !== 'online') OnlineEngine.cleanup();
+        clearTimeout(OnlineEngine.feedSearchTimer);
         currentMode = mode;
         clearActiveDuelTimer();
         clearTimeout(localState.timer);
 
-        Object.entries(modes).forEach(([key, cfg]) => {
-          const active = key === mode;
-          cfg.el.classList.toggle('hidden', !active);
-          if (cfg.flex) cfg.el.classList.toggle('flex', active);
-          cfg.tab.classList.toggle('text-white', active);
-          cfg.tab.classList.toggle('font-extrabold', active);
-          cfg.tab.classList.toggle('text-white/50', !active);
-          cfg.tab.classList.toggle('font-bold', !active);
-          cfg.bar.classList.toggle('opacity-0', !active);
-        });
+        document.getElementById('mode-feed').classList.toggle('hidden', mode !== 'feed');
+        const onlineEl = document.getElementById('mode-online');
+        onlineEl.classList.toggle('hidden', mode !== 'online');
+        onlineEl.classList.toggle('flex', mode === 'online');
+        const localEl = document.getElementById('mode-local');
+        localEl.classList.toggle('hidden', mode !== 'local');
+        localEl.classList.toggle('flex', mode === 'local');
+
+        const isFeedSide = (mode === 'feed' || mode === 'online');
+        document.getElementById('tab-feed').classList.toggle('text-white', isFeedSide);
+        document.getElementById('tab-feed').classList.toggle('font-extrabold', isFeedSide);
+        document.getElementById('tab-feed').classList.toggle('text-white/50', !isFeedSide);
+        document.getElementById('tab-feed').classList.toggle('font-bold', !isFeedSide);
+        document.getElementById('tab-feed-bar').classList.toggle('opacity-0', !isFeedSide);
+
+        const isLocal = (mode === 'local');
+        document.getElementById('tab-local').classList.toggle('text-white', isLocal);
+        document.getElementById('tab-local').classList.toggle('font-extrabold', isLocal);
+        document.getElementById('tab-local').classList.toggle('text-white/50', !isLocal);
+        document.getElementById('tab-local').classList.toggle('font-bold', !isLocal);
+        document.getElementById('tab-local-bar').classList.toggle('opacity-0', !isLocal);
 
         if (mode === 'online') {
           OnlineEngine.showSubView('lobby');
@@ -2644,7 +2863,6 @@
       }
 
       document.getElementById('tab-feed').addEventListener('click', () => switchMode('feed'));
-      document.getElementById('tab-online').addEventListener('click', () => switchMode('online'));
       document.getElementById('tab-local').addEventListener('click', () => switchMode('local'));
 
       document.getElementById('btn-sound').addEventListener('click', () => {
@@ -2739,19 +2957,19 @@
           `
         },
         {
-          title: 'Онлайн, ранги и озвучки',
+          title: 'Онлайн, друзья и профиль',
           html: `
             <div class="relative h-20 flex items-center justify-center mb-2">
-              <div class="w-28 h-14 rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/5 flex items-center justify-center">
+              <div class="w-28 h-14 rounded-2xl border border-white/15 bg-white/5 flex items-center justify-center">
                 <div class="anim-swipe-right text-white/80">${ICONS.chevronsRight('neon-icon-xl')}</div>
               </div>
             </div>
-            <h2 class="font-display text-2xl text-white tracking-wide">Онлайн, ранги и озвучки</h2>
+            <h2 class="font-display text-2xl text-white tracking-wide">Онлайн, друзья и профиль</h2>
             <p class="text-xs text-white/75 mt-2.5 leading-relaxed">
-              Во вкладке <strong class="text-emerald-300">Онлайн</strong> можно сразиться с реальным соперником или создать комнату для друга.
+              В <strong class="text-white">Ленте</strong> игра сама подбирает реальных соперников, а если никого нет рядом - сразу запускает бота.
             </p>
             <p class="text-xs text-white/75 mt-2 leading-relaxed">
-              Свайп вправо или <strong class="text-white/90">иконка профиля</strong> открывают рекорды, таблицу лидеров и выбор озвучки.
+              Свайп вправо или <strong class="text-white">иконка профиля</strong> открывают рекорды, вызов друга по ссылке и настройки звука.
             </p>
           `
         }
@@ -2827,6 +3045,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         const qRoom = urlParams.get('room');
         if (qRoom) return qRoom.trim();
+        const hashMatch = window.location.hash.match(/room_([A-Za-z0-9]+)/);
+        if (hashMatch) return hashMatch[1].trim();
         return null;
       }
 
@@ -2834,6 +3054,7 @@
       window.onload = () => {
         initTelegram();
         resizeFxCanvas();
+        AudioEngine.initVoices();
         OnlineEngine.init();
         buildCustomMp3Rows();
         ensureFeedBuffer();
